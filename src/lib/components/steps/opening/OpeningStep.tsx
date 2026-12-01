@@ -64,6 +64,18 @@ function parseOptionalPrice(raw: string): number | '' {
   return digits ? parseInt(digits, 10) : '';
 }
 
+function emptyChhitBundle(): Bundle {
+  return {
+    mode: 'chhit',
+    qty: 1,
+    perBundle: 0,
+    first: '',
+    last: '',
+    _autoLast: true,
+    firstReturned: 'all_sold',
+  };
+}
+
 export default function OpeningStep({
   dateDisplay,
   rates,
@@ -177,6 +189,7 @@ export default function OpeningStep({
           const issued = rateIssued(rate);
           const fulls = getFullBundles(rate);
           const chhits = getChhitBundles(rate);
+          const chhitRows = chhits.length > 0 ? chhits : [emptyChhitBundle()];
           const fullCount = fulls.length;
           const perBundle = getPerBundle(rate);
           const fullTotal = fullCount * perBundle;
@@ -494,9 +507,11 @@ export default function OpeningStep({
                     {t('opening.chhitBundles')}
                   </span>
 
-                  {chhits.map((b, cIdx) => {
+                  {chhitRows.map((b, cIdx) => {
                     const cCount = bundleIssued(b);
                     const chhitBundleIdx = rate.bundles.indexOf(b);
+                    const canRemove =
+                      chhits.length > 1 || b.first !== '' || b.last !== '';
 
                     return (
                       <div
@@ -517,21 +532,24 @@ export default function OpeningStep({
                             >
                               {t('opening.tickets', { value: cCount })}
                             </span>
-                            <button
-                              type="button"
-                              aria-label={t('opening.removeChhit', { index: cIdx + 1 })}
-                              onClick={() => {
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  bundles: r.bundles.filter(
-                                    (_, idx) => idx !== chhitBundleIdx,
-                                  ),
-                                }));
-                              }}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
-                            >
-                              <Icon name="close" className="text-[18px]" />
-                            </button>
+                            {canRemove && (
+                              <button
+                                type="button"
+                                aria-label={t('opening.removeChhit', { index: cIdx + 1 })}
+                                onClick={() => {
+                                  if (chhitBundleIdx === -1) return;
+                                  updateRate(rate.id, (r) => ({
+                                    ...r,
+                                    bundles: r.bundles.filter(
+                                      (_, idx) => idx !== chhitBundleIdx,
+                                    ),
+                                  }));
+                                }}
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
+                              >
+                                <Icon name="close" className="text-[18px]" />
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -553,19 +571,35 @@ export default function OpeningStep({
                                 const nextFirst: number | '' = raw
                                   ? parseInt(raw, 10)
                                   : '';
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  bundles: r.bundles.map((item, idx) =>
-                                    idx === chhitBundleIdx
-                                      ? {
-                                          ...item,
+                                updateRate(rate.id, (r) => {
+                                  if (chhitBundleIdx === -1) {
+                                    return {
+                                      ...r,
+                                      bundles: [
+                                        ...r.bundles,
+                                        {
+                                          ...emptyChhitBundle(),
                                           first: nextFirst,
                                           last: suggestNextHundred(nextFirst),
                                           _autoLast: true,
-                                        }
-                                      : item,
-                                  ),
-                                }));
+                                        },
+                                      ],
+                                    };
+                                  }
+                                  return {
+                                    ...r,
+                                    bundles: r.bundles.map((item, idx) =>
+                                      idx === chhitBundleIdx
+                                        ? {
+                                            ...item,
+                                            first: nextFirst,
+                                            last: suggestNextHundred(nextFirst),
+                                            _autoLast: true,
+                                          }
+                                        : item,
+                                    ),
+                                  };
+                                });
                               }}
                               className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
                             />
@@ -600,18 +634,10 @@ export default function OpeningStep({
                     onClick={() => {
                       updateRate(rate.id, (r) => ({
                         ...r,
-                        bundles: [
-                          ...r.bundles,
-                          {
-                            mode: 'chhit',
-                            qty: 1,
-                            perBundle: 0,
-                            first: '',
-                            last: '',
-                            _autoLast: true,
-                            firstReturned: 'all_sold',
-                          },
-                        ],
+                        bundles:
+                          getChhitBundles(r).length === 0
+                            ? [...r.bundles, emptyChhitBundle(), emptyChhitBundle()]
+                            : [...r.bundles, emptyChhitBundle()],
                       }));
                     }}
                     className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors"
