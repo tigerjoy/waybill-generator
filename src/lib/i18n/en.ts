@@ -35,7 +35,6 @@ export const en = {
     opening: 'Opening',
     closing: 'Closing',
     wayBillDate: 'Way Bill Date',
-    ratesPill: '{{value}} Rates · {{total}}',
     openingSaved: 'Opening Saved',
   },
   trip: {

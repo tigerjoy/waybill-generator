@@ -38,7 +38,6 @@ export const bn: SameShape<typeof en> = {
     opening: 'ওপেনিং',
     closing: 'ক্লোজিং',
     wayBillDate: 'ওয়েবিলের তারিখ',
-    ratesPill: '{{value}} রেট · {{total}}',
     openingSaved: 'ওপেনিং সংরক্ষিত',
   },
   trip: {

@@ -139,15 +139,7 @@ export default function OpeningStep({
           </StatusPill>
         }
       >
-        <DateRow
-          compact
-          dateDisplay={dateDisplay}
-          trailing={
-            <StatusPill id="morning-header-pill" variant="success">
-              {t('shell.ratesPill', { value: rates.length, total: totalIssued })}
-            </StatusPill>
-          }
-        />
+        <DateRow compact dateDisplay={dateDisplay} />
 
         {rates.length > 0 && (
           <div
