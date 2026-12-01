@@ -1,0 +1,100 @@
+export const STEP_KEYS = [
+  'trip',
+  'opening',
+  'closing',
+  'expenses',
+  'final',
+] as const;
+
+export type Step = (typeof STEP_KEYS)[number];
+
+export type Trip = {
+  dateISO: string;
+  date: string;
+  busNo: string;
+  driverName: string;
+  driverLicense: string;
+  conductorName: string;
+  bagMoney: string;
+};
+
+export type BundleMode = 'full' | 'chhit';
+
+export type Bundle = {
+  mode: BundleMode;
+  qty: number;
+  perBundle: number;
+  first: number | '';
+  last: number | '';
+  firstReturned?: 'all_sold' | 'all_returned' | number | '';
+  lastReturned?: number | '';
+  _autoLast?: boolean;
+};
+
+export type ChhitReturn = {
+  first: number | '';
+  last: number | '';
+};
+
+export type Rate = {
+  id: string;
+  price: number;
+  perBundle?: number;
+  bundles: Bundle[];
+  returnedFullCount: number;
+  returnedChhits: ChhitReturn[];
+};
+
+export type RateCalcResult = {
+  issued: number;
+  fullIssuedCount: number;
+  perBundle: number;
+  retFull: number;
+  rawReturned: number;
+  returned: number;
+  sold: number;
+  exceeded: boolean;
+  amount: number;
+};
+
+export type ExpenseRoadKey =
+  | 'diesel'
+  | 'pujo'
+  | 'petty'
+  | 'syndicate'
+  | 'toll'
+  | 'lateFine'
+  | 'tyreWork'
+  | 'mobil';
+
+export type ExpensesInput = {
+  tripNo: string;
+  driverPct: number;
+  conductorPct: number;
+  diesel: number;
+  pujo: number;
+  petty: number;
+  syndicate: number;
+  toll: number;
+  lateFine: number;
+  tyreWork: number;
+  mobil: number;
+};
+
+export type ExpensesComputed = ExpensesInput & {
+  driverPay: number;
+  conductorPay: number;
+  totalExpenses: number;
+  cashInHand: number;
+};
+
+export type ClosingSummary = {
+  totalSold: number;
+  grandTotal: number;
+};
+
+export type WaybillState = {
+  trip: Trip;
+  rates: Rate[];
+  expenses: ExpensesInput;
+};
