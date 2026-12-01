@@ -185,7 +185,7 @@ export const en = {
     totalExpenses: 'TOTAL EXPENSES',
     saleMinusExpenses: 'Total Sale − Total Expenses',
     cashInHand: 'Cash in Hand (Malik)',
-    copied: 'Copied!',
+    pdfDownloaded: 'PDF Saved!',
     share: 'Share',
     shareTitle: 'Daily Way Bill',
     shareText:

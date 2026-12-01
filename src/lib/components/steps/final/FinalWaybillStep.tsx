@@ -8,6 +8,7 @@ import {
 } from '../../../calculations.ts';
 import { fmtINR, formatWaybillDateShort } from '../../../format.ts';
 import { useLanguage } from '../../../i18n/useLanguage.ts';
+import { buildWaybillPdf } from '../../../waybillPdf.ts';
 import type { ExpensesInput, Rate, Step, Trip } from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
 import ConfirmModal from '../../ui/ConfirmModal.tsx';
@@ -28,7 +29,7 @@ export default function FinalWaybillStep({
   onNavigate,
   onResetWaybill,
 }: FinalWaybillStepProps) {
-  const [copied, setCopied] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<'downloaded' | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const { t } = useTranslation();
   const { language } = useLanguage();
@@ -54,7 +55,7 @@ export default function FinalWaybillStep({
     [t('final.others'), computedExp.others],
   ];
 
-  const handleShare = () => {
+  const handleShare = async () => {
     const bus = trip.busNo || '—';
     const text = t('final.shareText', {
       bus,
@@ -63,16 +64,62 @@ export default function FinalWaybillStep({
       cash: fmtINR(computedExp.cashInHand),
     });
 
-    if (navigator.share) {
-      navigator.share({ title: t('final.shareTitle'), text }).catch(() => {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard
-        .writeText(text)
-        .then(() => {
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
-        })
-        .catch(() => {});
+    const pdfBytes = buildWaybillPdf({ trip, rates, expenses });
+    const safeBus = (trip.busNo || 'waybill')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const filename = `waybill-${safeBus || 'record'}-${trip.dateISO}.pdf`;
+    const pdfFile = new File([pdfBytes], filename, { type: 'application/pdf' });
+
+    const canShareFile =
+      typeof navigator.share === 'function' &&
+      (typeof navigator.canShare !== 'function' ||
+        navigator.canShare({ files: [pdfFile] }));
+
+    if (canShareFile) {
+      try {
+        await navigator.share({
+          files: [pdfFile],
+          title: t('final.shareTitle'),
+          text,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        // Some mobile browsers reject combining `files` and `text`; retry files-only.
+        try {
+          await navigator.share({
+            files: [pdfFile],
+            title: t('final.shareTitle'),
+          });
+          return;
+        } catch (retryErr) {
+          if (retryErr instanceof DOMException && retryErr.name === 'AbortError') {
+            return;
+          }
+        }
+      }
+    }
+
+    // Fallback: download the PDF and still open the text share sheet if available.
+    const url = URL.createObjectURL(pdfFile);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setShareFeedback('downloaded');
+    window.setTimeout(() => setShareFeedback(null), 2000);
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: t('final.shareTitle'), text });
+      } catch {
+        // ignore cancel/unsupported share fallback
+      }
     }
   };
 
@@ -401,7 +448,9 @@ export default function FinalWaybillStep({
         >
           <Icon name="share" className="text-[18px]" />
           <span data-design-text-token="label-md">
-            {copied ? t('final.copied') : t('final.share')}
+            {shareFeedback === 'downloaded'
+              ? t('final.pdfDownloaded')
+              : t('final.share')}
           </span>
         </button>
 

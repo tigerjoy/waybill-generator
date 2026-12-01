@@ -188,7 +188,7 @@ export const bn: SameShape<typeof en> = {
     totalExpenses: 'মোট খরচ',
     saleMinusExpenses: 'মোট বিক্রয় − মোট খরচ',
     cashInHand: 'হাতে নগদ (মালিক)',
-    copied: 'কপি হয়েছে!',
+    pdfDownloaded: 'PDF ডাউনলোড হয়েছে!',
     share: 'শেয়ার',
     shareTitle: 'দৈনিক ওয়েবিল',
     shareText:
