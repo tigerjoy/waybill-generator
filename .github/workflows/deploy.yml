@@ -1,0 +1,64 @@
+# Build the Vite app and publish it with GitHub's official Pages actions.
+# Reference: https://github.com/actions/deploy-pages#usage
+name: Deploy to GitHub Pages
+
+# Only a push to main triggers a deploy. You can also run it by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never let two deploys race. If a new push arrives mid-deploy, queue it instead of cancelling.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# deploy-pages needs an OIDC token; checkout needs read access to the repo.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Vite 8 needs Node 20.19+ or 22.12+. Pin a major version that satisfies it.
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Pages runs Jekyll by default, which skips underscore-prefixed files.
+      # This empty marker disables that processing. Harmless even if nothing is skipped.
+      - name: Disable Jekyll processing
+        run: touch dist/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload build output
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
