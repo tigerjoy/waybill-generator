@@ -1,17 +1,22 @@
 import { useTranslation } from 'react-i18next';
-import { formatWaybillDate } from '../../../format.ts';
-import type { Step, Trip } from '../../../types.ts';
+import { formatWaybillDate, todayISO } from '../../../format.ts';
+import type { SavedDriver, Step, Trip } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import BusCombobox from './BusCombobox.tsx';
+import SavedValueCombobox from './SavedValueCombobox.tsx';
 
 type TripDetailsStepProps = {
   trip: Trip;
   dateDisplay: string;
   savedBuses: string[];
+  savedDrivers: SavedDriver[];
+  savedConductors: string[];
   onChangeTrip: (next: Trip) => void;
   onSaveBus: (bus: string) => void;
+  onSaveDriver: (driver: SavedDriver) => void;
+  onSaveConductor: (name: string) => void;
   onNavigate: (step: Step) => void;
 };
 
@@ -19,14 +24,21 @@ export default function TripDetailsStep({
   trip,
   dateDisplay,
   savedBuses,
+  savedDrivers,
+  savedConductors,
   onChangeTrip,
   onSaveBus,
+  onSaveDriver,
+  onSaveConductor,
   onNavigate,
 }: TripDetailsStepProps) {
   const { t } = useTranslation();
   const updateField = <K extends keyof Trip>(key: K, value: Trip[K]) => {
     onChangeTrip({ ...trip, [key]: value });
   };
+
+  const driverQuery = trip.driverName.trim().toLocaleUpperCase();
+  const conductorQuery = trip.conductorName.trim().toLocaleUpperCase();
 
   return (
     <>
@@ -57,7 +69,7 @@ export default function TripDetailsStep({
             dateISO={trip.dateISO}
             dateDisplay={dateDisplay}
             onDateChange={(nextISO) => {
-              const iso = nextISO || '2026-11-24';
+              const iso = nextISO || todayISO();
               onChangeTrip({
                 ...trip,
                 dateISO: iso,
@@ -89,27 +101,42 @@ export default function TripDetailsStep({
             </h2>
           </header>
 
-          <label
-            data-component-id="input-field-text"
-            data-component-type="input-field"
-            data-component-variant="text"
-            className="flex flex-col gap-gutter-xs w-full"
-          >
-            <span
-              data-design-text-token="label-md"
-              className="font-label text-label-md text-light-on-surface-variant"
-            >
-              {t('trip.driverName')}
-            </span>
-            <input
-              id="driver-name-input"
-              type="text"
-              value={trip.driverName}
-              placeholder={t('trip.driverNamePlaceholder')}
-              onChange={(e) => updateField('driverName', e.target.value)}
-              className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
-            />
-          </label>
+          <SavedValueCombobox
+            id="driver-name-input"
+            label={t('trip.driverName')}
+            placeholder={t('trip.driverNamePlaceholder')}
+            hint={t('list.hint')}
+            listLabel={t('list.savedDrivers')}
+            showSavedLabel={t('list.showSaved')}
+            savedLabel={t('list.saved')}
+            saveLabel={t('list.saveDriver', { value: trip.driverName })}
+            value={trip.driverName}
+            options={savedDrivers.map((d) => ({
+              value: d.name,
+              detail: d.license,
+            }))}
+            showSave={
+              driverQuery.length > 0 &&
+              !savedDrivers.some(
+                (d) => d.name.toLocaleUpperCase() === driverQuery,
+              )
+            }
+            onChange={(name) => updateField('driverName', name)}
+            onSelect={(option) => {
+              const match = savedDrivers.find((d) => d.name === option.value);
+              onChangeTrip({
+                ...trip,
+                driverName: option.value,
+                driverLicense: match?.license ?? trip.driverLicense,
+              });
+            }}
+            onSave={() =>
+              onSaveDriver({
+                name: trip.driverName,
+                license: trip.driverLicense,
+              })
+            }
+          />
 
           <label
             data-component-id="input-field-text"
@@ -133,27 +160,27 @@ export default function TripDetailsStep({
             />
           </label>
 
-          <label
-            data-component-id="input-field-text"
-            data-component-type="input-field"
-            data-component-variant="text"
-            className="flex flex-col gap-gutter-xs w-full"
-          >
-            <span
-              data-design-text-token="label-md"
-              className="font-label text-label-md text-light-on-surface-variant"
-            >
-              {t('trip.conductorName')}
-            </span>
-            <input
-              id="conductor-name-input"
-              type="text"
-              value={trip.conductorName}
-              placeholder={t('trip.conductorNamePlaceholder')}
-              onChange={(e) => updateField('conductorName', e.target.value)}
-              className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
-            />
-          </label>
+          <SavedValueCombobox
+            id="conductor-name-input"
+            label={t('trip.conductorName')}
+            placeholder={t('trip.conductorNamePlaceholder')}
+            hint={t('list.hint')}
+            listLabel={t('list.savedConductors')}
+            showSavedLabel={t('list.showSaved')}
+            savedLabel={t('list.saved')}
+            saveLabel={t('list.save', { value: trip.conductorName })}
+            value={trip.conductorName}
+            options={savedConductors.map((name) => ({ value: name }))}
+            showSave={
+              conductorQuery.length > 0 &&
+              !savedConductors.some(
+                (name) => name.toLocaleUpperCase() === conductorQuery,
+              )
+            }
+            onChange={(name) => updateField('conductorName', name)}
+            onSelect={(option) => updateField('conductorName', option.value)}
+            onSave={() => onSaveConductor(trip.conductorName)}
+          />
 
           <label
             data-component-id="input-field-icon"

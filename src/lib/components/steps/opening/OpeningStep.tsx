@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatRateSubtitle } from '../../../i18n/labels.ts';
 import {
@@ -20,7 +20,9 @@ import StatusPill from '../../ui/StatusPill.tsx';
 type OpeningStepProps = {
   dateDisplay: string;
   rates: Rate[];
+  savedRates: number[];
   onChangeRates: (next: Rate[]) => void;
+  onSaveRate: (price: number) => void;
   onNavigate: (step: Step) => void;
 };
 
@@ -37,8 +39,8 @@ function setFullBundleCountOnRate(rate: Rate, nextCount: number): Rate {
         mode: 'full',
         qty: 1,
         perBundle: per,
-        first: 601,
-        last: 700,
+        first: '',
+        last: '',
         firstReturned: 'all_sold',
       });
     }
@@ -54,20 +56,33 @@ function setFullBundleCountOnRate(rate: Rate, nextCount: number): Rate {
   };
 }
 
+/** An empty input stays empty; digits become a number. Never a fake 25 or 0. */
+function parseOptionalPrice(raw: string): number | '' {
+  const digits = raw.replace(/[^\d]/g, '');
+  return digits ? parseInt(digits, 10) : '';
+}
+
 export default function OpeningStep({
   dateDisplay,
   rates,
+  savedRates,
   onChangeRates,
+  onSaveRate,
   onNavigate,
 }: OpeningStepProps) {
   const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(
-    rates[1]?.id ?? rates[0]?.id ?? null,
+    rates[0]?.id ?? null,
   );
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editingPerBundleId, setEditingPerBundleId] = useState<string | null>(
     null,
   );
+  const priceInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (editingPriceId) priceInputRef.current?.focus();
+  }, [editingPriceId]);
 
   const totalIssued = rates.reduce((sum, r) => sum + rateIssued(r), 0);
 
@@ -79,24 +94,15 @@ export default function OpeningStep({
     const newId = `r${Date.now()}`;
     const newRate: Rate = {
       id: newId,
-      price: 25,
-      perBundle: 100,
-      bundles: [
-        {
-          mode: 'full',
-          qty: 1,
-          perBundle: 100,
-          first: 601,
-          last: 700,
-          firstReturned: 'all_sold',
-        },
-      ],
+      price: '',
+      bundles: [],
       returnedFullCount: 0,
       returnedChhits: [],
     };
-    onChangeRates([...rates, newRate]);
+    // Newest first, like a stack. It is expanded and ready for a price.
+    onChangeRates([newRate, ...rates]);
     setActiveId(newId);
-    setEditingPriceId(null);
+    setEditingPriceId(newId);
     setEditingPerBundleId(null);
   };
 
@@ -145,6 +151,7 @@ export default function OpeningStep({
         </button>
 
         {rates.map((rate) => {
+          const priceText = rate.price === '' ? '' : rate.price;
           const issued = rateIssued(rate);
           const fulls = getFullBundles(rate);
           const chhits = getChhitBundles(rate);
@@ -180,7 +187,7 @@ export default function OpeningStep({
                       data-design-text-token="mono-md"
                       className="font-mono text-mono-md text-light-primary tabular-nums font-bold"
                     >
-                      ₹{rate.price || 0}
+                      ₹{priceText}
                     </span>
                     {chhits.length > 0 && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-primary whitespace-nowrap">
@@ -200,7 +207,7 @@ export default function OpeningStep({
                   <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low">
                     <button
                       type="button"
-                      aria-label={t('opening.decreaseFullFor', { price: rate.price || 0 })}
+                      aria-label={t('opening.decreaseFullFor', { price: priceText })}
                       onClick={(e) => {
                         e.stopPropagation();
                         updateRate(rate.id, (r) =>
@@ -216,7 +223,7 @@ export default function OpeningStep({
                     </span>
                     <button
                       type="button"
-                      aria-label={t('opening.increaseFullFor', { price: rate.price || 0 })}
+                      aria-label={t('opening.increaseFullFor', { price: priceText })}
                       onClick={(e) => {
                         e.stopPropagation();
                         updateRate(rate.id, (r) =>
@@ -251,7 +258,7 @@ export default function OpeningStep({
                     data-design-text-token="title-lg"
                     className="font-title text-title-lg text-light-on-surface whitespace-nowrap"
                   >
-                    {t('opening.rateTitle', { price: rate.price || 0 })}
+                    {t('opening.rateTitle', { price: priceText })}
                   </h2>
                   <button
                     type="button"
@@ -279,7 +286,7 @@ export default function OpeningStep({
                     data-component-type="button"
                     data-component-variant="icon"
                     type="button"
-                    aria-label={t('opening.deleteRate', { price: rate.price })}
+                    aria-label={t('opening.deleteRate', { price: priceText })}
                     onClick={() => {
                       const remaining = rates.filter((r) => r.id !== rate.id);
                       onChangeRates(remaining);
@@ -297,7 +304,7 @@ export default function OpeningStep({
                     data-component-variant="icon"
                     type="button"
                     aria-expanded={true}
-                    aria-label={t('opening.collapseRate', { price: rate.price })}
+                    aria-label={t('opening.collapseRate', { price: priceText })}
                     onClick={() => {
                       setActiveId(null);
                       setEditingPriceId(null);
@@ -312,33 +319,67 @@ export default function OpeningStep({
 
               <div className="flex flex-col gap-gutter-lg">
                 {editingPriceId === rate.id && (
-                  <div className="flex items-center justify-between gap-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm">
-                    <span
-                      data-design-text-token="label-md"
-                      className="font-label text-label-md text-light-on-surface-variant"
-                    >
-                      {t('opening.ticketPrice')}
-                    </span>
-                    <div className="flex items-center gap-gutter-xs">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={rate.price}
-                        aria-label={t('opening.ticketPriceAria')}
-                        onChange={(e) => {
-                          const price = parseIntDigits(e.target.value);
-                          updateRate(rate.id, (r) => ({ ...r, price }));
-                        }}
-                        className="w-20 min-h-[38px] px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-center text-light-on-surface tabular-nums"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setEditingPriceId(null)}
-                        className="min-h-[38px] px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+                  <div className="flex flex-col gap-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <span
+                        data-design-text-token="label-md"
+                        className="font-label text-label-md text-light-on-surface-variant"
                       >
-                        {t('common.done')}
-                      </button>
+                        {t('opening.ticketPrice')}
+                      </span>
+                      <div className="flex items-center gap-gutter-xs">
+                        <input
+                          ref={priceInputRef}
+                          type="text"
+                          inputMode="numeric"
+                          value={rate.price}
+                          aria-label={t('opening.ticketPriceAria')}
+                          onChange={(e) => {
+                            const price = parseOptionalPrice(e.target.value);
+                            updateRate(rate.id, (r) => ({ ...r, price }));
+                          }}
+                          className="w-20 min-h-[38px] px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-center text-light-on-surface tabular-nums"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEditingPriceId(null)}
+                          className="min-h-[38px] px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+                        >
+                          {t('common.done')}
+                        </button>
+                      </div>
                     </div>
+
+                    {savedRates.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-gutter-xs border-t border-light-outline-variant pt-gutter-sm">
+                        <span className="font-label text-label-sm text-light-on-surface-variant">
+                          {t('list.savedRates')}
+                        </span>
+                        {savedRates.map((saved) => (
+                          <button
+                            key={saved}
+                            type="button"
+                            onClick={() =>
+                              updateRate(rate.id, (r) => ({ ...r, price: saved }))
+                            }
+                            className="px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm"
+                          >
+                            {t('list.useRate', { value: saved })}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {typeof rate.price === 'number' &&
+                      !savedRates.includes(rate.price) && (
+                        <button
+                          type="button"
+                          onClick={() => onSaveRate(rate.price as number)}
+                          className="min-h-[38px] rounded border border-dashed border-light-outline-variant text-light-primary font-label text-label-sm"
+                        >
+                          {t('list.saveRate', { value: rate.price })}
+                        </button>
+                      )}
                   </div>
                 )}
 

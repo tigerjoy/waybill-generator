@@ -4,6 +4,7 @@ import {
   computeClosingSummary,
   computeExpenses,
   rateCalc,
+  sortRatesByPrice,
 } from '../../../calculations.ts';
 import { fmtINR, formatWaybillDateShort } from '../../../format.ts';
 import { useLanguage } from '../../../i18n/useLanguage.ts';
@@ -29,6 +30,7 @@ export default function FinalWaybillStep({
   const { language } = useLanguage();
 
   const summary = computeClosingSummary(rates);
+  const visibleRates = sortRatesByPrice(rates);
   const computedExp = computeExpenses(summary.grandTotal, expenses);
   const shortDate = formatWaybillDateShort(trip.dateISO, language);
   const bagMoneyValue = parseFloat(trip.bagMoney) || 0;
@@ -47,7 +49,7 @@ export default function FinalWaybillStep({
   ];
 
   const handleShare = () => {
-    const bus = trip.busNo || 'WB 07 J 4625';
+    const bus = trip.busNo || '—';
     const text = t('final.shareText', {
       bus,
       sale: fmtINR(summary.grandTotal),
@@ -234,7 +236,7 @@ export default function FinalWaybillStep({
             </span>
           </div>
 
-          {rates.map((r) => {
+          {visibleRates.map((r) => {
             const rc = rateCalc(r);
             return (
               <div

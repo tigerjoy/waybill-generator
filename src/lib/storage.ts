@@ -1,101 +1,88 @@
-import { computeClosingSummary, computeExpenses } from './calculations.ts';
-import { formatWaybillDate } from './format.ts';
+import { formatWaybillDate, todayISO } from './format.ts';
 import type {
   Bundle,
   ChhitReturn,
   ExpensesInput,
   Rate,
+  SavedDriver,
+  SavedShares,
   Trip,
-  WaybillState,
 } from './types.ts';
 
-const V1_KEY = 'joymaa_waybill_v1';
-const V2_KEY = 'joymaa_waybill_v2';
-const BUSES_KEY = 'joymaa_saved_buses';
+/*
+ * CAUTION — storage version bumps
+ * --------------------------------
+ * v3 (2026-12-01): clean slate. No sample buses, people, rates or expenses.
+ * On every load we DELETE these legacy keys so demo data can never reappear:
+ *   - joymaa_waybill_v1     (old trip)
+ *   - joymaa_waybill_v2     (old rates/closing/expenses)
+ *   - joymaa_saved_buses    (old sample bus list)
+ * We DELIBERATELY KEEP joymaa_language: it is a real user preference, not data.
+ *
+ * Any future bump of STORAGE_VERSION must update this comment with the new
+ * version, the exact keys removed, and the exact keys preserved.
+ */
+const STORAGE_VERSION = 3;
+const STATE_KEY = `joymaa_waybill_v${STORAGE_VERSION}`;
+const LEGACY_KEYS = [
+  'joymaa_waybill_v1',
+  'joymaa_waybill_v2',
+  'joymaa_saved_buses',
+] as const;
 
-export const DEFAULT_BUSES: string[] = [
-  'WB 07 J 4625',
-  'WB 07 K 1190',
-  'WB 19 H 8834',
-  'WB 04 G 3021',
-];
-
-export const DEFAULT_TRIP: Trip = {
-  dateISO: '2026-11-24',
-  date: formatWaybillDate('2026-11-24'),
-  busNo: 'WB 07 J 4625',
-  driverName: 'Ramesh Mondal',
-  driverLicense: 'WB07 20180045192',
-  conductorName: 'Suman Das',
-  bagMoney: '500',
+export type PersistedWaybill = {
+  trip: Trip;
+  rates: Rate[];
+  expenses: ExpensesInput;
+  savedBuses: string[];
+  savedDrivers: SavedDriver[];
+  savedConductors: string[];
+  savedRates: number[];
+  shares: SavedShares;
 };
 
-export const DEFAULT_RATES: Rate[] = [
-  {
-    id: 'r1',
-    price: 8,
-    perBundle: 100,
-    bundles: [{ mode: 'full', qty: 1, perBundle: 100, first: 601, last: 700 }],
-    returnedFullCount: 0,
-    returnedChhits: [],
-  },
-  {
-    id: 'r2',
-    price: 10,
-    perBundle: 100,
-    bundles: [
-      { mode: 'full', qty: 1, perBundle: 100, first: 601, last: 700 },
-      { mode: 'full', qty: 1, perBundle: 100, first: 601, last: 700 },
-      { mode: 'chhit', qty: 1, perBundle: 50, first: 651, last: 700 },
-    ],
-    returnedFullCount: 0,
-    returnedChhits: [
-      { first: 689, last: 700 },
-      { first: 651, last: 700 },
-    ],
-  },
-  {
-    id: 'r3',
-    price: 12,
-    perBundle: 100,
-    bundles: [{ mode: 'full', qty: 1, perBundle: 100, first: 601, last: 700 }],
-    returnedFullCount: 0,
-    returnedChhits: [],
-  },
-  {
-    id: 'r4',
-    price: 15,
-    perBundle: 100,
-    bundles: [{ mode: 'chhit', qty: 1, perBundle: 50, first: 650, last: 700 }],
-    returnedFullCount: 0,
-    returnedChhits: [{ first: 679, last: 700 }],
-  },
-  {
-    id: 'r5',
-    price: 20,
-    perBundle: 100,
-    bundles: [{ mode: 'chhit', qty: 1, perBundle: 50, first: 650, last: 700 }],
-    returnedFullCount: 0,
-    returnedChhits: [{ first: 671, last: 700 }],
-  },
-];
+/** Everything on a brand-new device. The only seeded values are today's date
+ * and the editable bag-money starting value of 500. */
+export function createEmptyWaybill(): PersistedWaybill {
+  const iso = todayISO();
+  return {
+    trip: {
+      dateISO: iso,
+      date: formatWaybillDate(iso),
+      busNo: '',
+      driverName: '',
+      driverLicense: '',
+      conductorName: '',
+      bagMoney: '500',
+    },
+    rates: [],
+    expenses: {
+      tripNo: '',
+      driverPct: 0,
+      conductorPct: 0,
+      diesel: 0,
+      pujo: 0,
+      petty: 0,
+      syndicate: 0,
+      toll: 0,
+      lateFine: 0,
+      tyreWork: 0,
+      mobil: 0,
+    },
+    savedBuses: [],
+    savedDrivers: [],
+    savedConductors: [],
+    savedRates: [],
+    shares: { driverPct: 0, conductorPct: 0 },
+  };
+}
 
-export const DEFAULT_EXPENSES: ExpensesInput = {
-  tripNo: '3.5',
-  driverPct: 13,
-  conductorPct: 10,
-  diesel: 450,
-  pujo: 0,
-  petty: 40,
-  syndicate: 30,
-  toll: 60,
-  lateFine: 0,
-  tyreWork: 0,
-  mobil: 0,
-};
-
-function cloneDefaults<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
+function purgeLegacyKeys(): void {
+  try {
+    for (const key of LEGACY_KEYS) localStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function normalizeRates(rawRates: Rate[]): Rate[] {
@@ -104,13 +91,14 @@ function normalizeRates(rawRates: Rate[]): Rate[] {
     for (const b of r.bundles || []) {
       const qty = parseInt(String(b.qty ?? 1), 10) || 1;
       if (b.mode === 'full' && qty > 1) {
+        // Expand old multi-quantity full bundles without inventing ticket ranges.
         for (let i = 0; i < qty; i++) {
           nextBundles.push({
             mode: 'full',
             qty: 1,
             perBundle: parseInt(String(b.perBundle ?? 100), 10) || 100,
-            first: 601,
-            last: 700,
+            first: '',
+            last: '',
             firstReturned:
               i === qty - 1 ? b.firstReturned || 'all_sold' : 'all_sold',
             lastReturned: i === qty - 1 ? b.lastReturned : undefined,
@@ -158,94 +146,88 @@ function normalizeRates(rawRates: Rate[]): Rate[] {
   });
 }
 
-export function loadSavedBuses(): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(BUSES_KEY) || 'null');
-    if (Array.isArray(raw) && raw.length > 0) return raw;
-  } catch {
-    // ignore storage errors
-  }
-  return [...DEFAULT_BUSES];
+function stringList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === 'string')
+    .filter((item) => item.trim().length > 0);
 }
 
-export function persistSavedBuses(buses: string[]): void {
-  try {
-    localStorage.setItem(BUSES_KEY, JSON.stringify(buses));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-export function loadWaybillState(): WaybillState {
-  let trip = cloneDefaults(DEFAULT_TRIP);
-  let rates = cloneDefaults(DEFAULT_RATES);
-  let expenses = cloneDefaults(DEFAULT_EXPENSES);
+/** Read the v3 state (or an empty waybill), then forget the demo-era keys. */
+export function loadWaybill(): PersistedWaybill {
+  const empty = createEmptyWaybill();
+  purgeLegacyKeys();
 
   try {
-    const v1 = JSON.parse(localStorage.getItem(V1_KEY) || '{}') as {
-      trip?: Partial<Trip>;
+    const raw = JSON.parse(
+      localStorage.getItem(STATE_KEY) || 'null',
+    ) as Partial<PersistedWaybill> | null;
+    if (!raw) return empty;
+
+    const dateISO = raw.trip?.dateISO || empty.trip.dateISO;
+    const trip: Trip = {
+      ...empty.trip,
+      ...raw.trip,
+      dateISO,
+      date: formatWaybillDate(dateISO),
     };
-    if (v1?.trip) {
-      trip = {
-        ...trip,
-        ...v1.trip,
-        date: formatWaybillDate(v1.trip.dateISO || trip.dateISO),
-      };
-    }
-  } catch {
-    // ignore storage errors
-  }
 
-  try {
-    const v2 = JSON.parse(localStorage.getItem(V2_KEY) || '{}') as {
-      rates?: Rate[];
-      expenses?: Partial<ExpensesInput>;
+    const expenses: ExpensesInput = {
+      ...empty.expenses,
+      ...raw.expenses,
+      tripNo:
+        raw.expenses?.tripNo !== undefined
+          ? String(raw.expenses.tripNo)
+          : empty.expenses.tripNo,
     };
-    if (Array.isArray(v2?.rates) && v2.rates.length > 0) {
-      rates = normalizeRates(v2.rates);
-    }
-    if (v2?.expenses) {
-      expenses = {
-        ...expenses,
-        ...v2.expenses,
-        tripNo:
-          v2.expenses.tripNo !== undefined
-            ? String(v2.expenses.tripNo)
-            : expenses.tripNo,
-      };
-    }
-  } catch {
-    // ignore storage errors
-  }
 
-  return { trip, rates, expenses };
+    const shares: SavedShares = {
+      driverPct:
+        typeof raw.shares?.driverPct === 'number'
+          ? raw.shares.driverPct
+          : empty.shares.driverPct,
+      conductorPct:
+        typeof raw.shares?.conductorPct === 'number'
+          ? raw.shares.conductorPct
+          : empty.shares.conductorPct,
+    };
+
+    // Remembered staff shares are prefilled into this waybill.
+    expenses.driverPct = shares.driverPct;
+    expenses.conductorPct = shares.conductorPct;
+
+    const savedDrivers: SavedDriver[] = Array.isArray(raw.savedDrivers)
+      ? raw.savedDrivers.filter(
+          (d): d is SavedDriver =>
+            Boolean(d) && typeof d.name === 'string' && typeof d.license === 'string',
+        )
+      : [];
+
+    const savedRates = Array.isArray(raw.savedRates)
+      ? raw.savedRates.filter(
+          (p): p is number => typeof p === 'number' && Number.isFinite(p),
+        )
+      : [];
+
+    return {
+      trip,
+      rates: Array.isArray(raw.rates) ? normalizeRates(raw.rates) : [],
+      expenses,
+      savedBuses: stringList(raw.savedBuses),
+      savedDrivers,
+      savedConductors: stringList(raw.savedConductors),
+      savedRates,
+      shares,
+    };
+  } catch {
+    return empty;
+  }
 }
 
-export function persistTrip(trip: Trip): void {
+/** Mirror the whole waybill, including remembered lists and shares. */
+export function persistWaybill(state: PersistedWaybill): void {
   try {
-    const cur = JSON.parse(localStorage.getItem(V1_KEY) || '{}') as Record<
-      string,
-      unknown
-    >;
-    cur.trip = trip;
-    localStorage.setItem(V1_KEY, JSON.stringify(cur));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-export function persistV2(rates: Rate[], expenses: ExpensesInput): void {
-  try {
-    const closing = computeClosingSummary(rates);
-    const computedExpenses = computeExpenses(closing.grandTotal, expenses);
-    const cur = JSON.parse(localStorage.getItem(V2_KEY) || '{}') as Record<
-      string,
-      unknown
-    >;
-    cur.rates = rates;
-    cur.closing = closing;
-    cur.expenses = computedExpenses;
-    localStorage.setItem(V2_KEY, JSON.stringify(cur));
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
   } catch {
     // ignore storage errors
   }
