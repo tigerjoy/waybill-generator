@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { computeExpenses } from '../../../calculations.ts';
 import { fmtINR, parseNum } from '../../../format.ts';
 import type { ExpenseRoadKey, ExpensesInput, Step } from '../../../types.ts';
@@ -12,15 +13,15 @@ type ExpensesStepProps = {
   onNavigate: (step: Step) => void;
 };
 
-const ROAD_FIELDS: ReadonlyArray<{ key: ExpenseRoadKey; label: string }> = [
-  { key: 'diesel', label: 'Diesel (₹)' },
-  { key: 'pujo', label: 'Pujo (₹)' },
-  { key: 'petty', label: 'Petty (Starter) (₹)' },
-  { key: 'syndicate', label: 'Syndicate Fund (₹)' },
-  { key: 'toll', label: 'Toll Tax (₹)' },
-  { key: 'lateFine', label: 'Late Fine (₹)' },
-  { key: 'tyreWork', label: 'Tyre Work (₹)' },
-  { key: 'mobil', label: 'Mobil (₹)' },
+const ROAD_FIELDS: readonly ExpenseRoadKey[] = [
+  'diesel',
+  'pujo',
+  'petty',
+  'syndicate',
+  'toll',
+  'lateFine',
+  'tyreWork',
+  'mobil',
 ];
 
 type PercentInputProps = {
@@ -63,6 +64,7 @@ export default function ExpensesStep({
   onChangeExpenses,
   onNavigate,
 }: ExpensesStepProps) {
+  const { t } = useTranslation();
   const computed = computeExpenses(totalSale, expenses);
 
   const stepTripBy = (delta: number) => {
@@ -74,7 +76,7 @@ export default function ExpensesStep({
   return (
     <>
       <StepHeader
-        title="Daily Expenses"
+        title={t('expenses.title')}
         currentStep="expenses"
         onNavigate={onNavigate}
       >
@@ -83,7 +85,7 @@ export default function ExpensesStep({
             data-design-text-token="label-md"
             className="font-label text-label-md text-on-success-container"
           >
-            Total Ticket Sale
+            {t('expenses.totalSale')}
           </span>
           <span
             data-design-text-token="mono-md"
@@ -106,13 +108,13 @@ export default function ExpensesStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-on-surface"
             >
-              Trip No. (Cycles)
+              {t('expenses.tripNo')}
             </h2>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              Steps of 0.5
+              {t('expenses.steps')}
             </span>
           </header>
 
@@ -120,7 +122,7 @@ export default function ExpensesStep({
             <button
               type="button"
               id="trip-dec"
-              aria-label="Decrease trip number by 0.5"
+              aria-label={t('expenses.decreaseTrip')}
               onClick={() => stepTripBy(-0.5)}
               className="min-h-[48px] px-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
             >
@@ -133,7 +135,7 @@ export default function ExpensesStep({
               data-component-variant="text"
               className="flex-1"
             >
-              <span className="sr-only">Trip number</span>
+              <span className="sr-only">{t('expenses.tripNumberAria')}</span>
               <input
                 id="trip-input"
                 type="number"
@@ -152,7 +154,7 @@ export default function ExpensesStep({
             <button
               type="button"
               id="trip-inc"
-              aria-label="Increase trip number by 0.5"
+              aria-label={t('expenses.increaseTrip')}
               onClick={() => stepTripBy(0.5)}
               className="min-h-[48px] px-gutter-md rounded-md border border-light-primary bg-light-surface-container-lowest font-mono text-mono-md text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
             >
@@ -164,7 +166,7 @@ export default function ExpensesStep({
             data-design-text-token="label-sm"
             className="font-label text-label-sm text-light-on-surface-variant"
           >
-            Tap +0.5 / −0.5 or type any number (e.g. 3.5, 4, 5).
+            {t('expenses.tripHint')}
           </span>
         </article>
 
@@ -179,13 +181,13 @@ export default function ExpensesStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-on-surface"
             >
-              Staff Pay
+              {t('expenses.staffPay')}
             </h2>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant"
             >
-              Auto-calculated
+              {t('expenses.autoCalculated')}
             </span>
           </header>
 
@@ -195,19 +197,22 @@ export default function ExpensesStep({
                 data-design-text-token="label-lg"
                 className="font-label text-label-lg text-light-on-surface"
               >
-                Driver&apos;s Pay
+                {t('expenses.driverPay')}
               </span>
               <span
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
               >
-                {expenses.driverPct}% of {fmtINR(totalSale)}
+                {t('expenses.percentOf', {
+                  percent: expenses.driverPct,
+                  amount: fmtINR(totalSale),
+                })}
               </span>
             </div>
             <div className="flex items-center gap-gutter-sm">
               <PercentInput
                 value={expenses.driverPct}
-                ariaLabel="Driver pay percentage"
+                ariaLabel={t('expenses.driverPayAria')}
                 onChange={(pct) =>
                   onChangeExpenses({ ...expenses, driverPct: pct })
                 }
@@ -227,19 +232,22 @@ export default function ExpensesStep({
                 data-design-text-token="label-lg"
                 className="font-label text-label-lg text-light-on-surface"
               >
-                Conductor&apos;s Pay
+                {t('expenses.conductorPay')}
               </span>
               <span
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
               >
-                {expenses.conductorPct}% of {fmtINR(totalSale)}
+                {t('expenses.percentOf', {
+                  percent: expenses.conductorPct,
+                  amount: fmtINR(totalSale),
+                })}
               </span>
             </div>
             <div className="flex items-center gap-gutter-sm">
               <PercentInput
                 value={expenses.conductorPct}
-                ariaLabel="Conductor pay percentage"
+                ariaLabel={t('expenses.conductorPayAria')}
                 onChange={(pct) =>
                   onChangeExpenses({ ...expenses, conductorPct: pct })
                 }
@@ -265,18 +273,18 @@ export default function ExpensesStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-on-surface"
             >
-              Fuel &amp; Road Expenses
+              {t('expenses.fuelRoad')}
             </h2>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              Blank = ₹0
+              {t('expenses.blankZero')}
             </span>
           </header>
 
           <div className="grid grid-cols-2 gap-gutter-md">
-            {ROAD_FIELDS.map(({ key, label }) => {
+            {ROAD_FIELDS.map((key) => {
               const val = expenses[key];
               return (
                 <label key={key} className="flex flex-col gap-gutter-xs">
@@ -284,7 +292,7 @@ export default function ExpensesStep({
                     data-design-text-token="label-sm"
                     className="font-label text-label-sm text-light-on-surface-variant"
                   >
-                    {label}
+                    {t(`expenses.${key}`)}
                   </span>
                   <input
                     type="text"
@@ -313,7 +321,7 @@ export default function ExpensesStep({
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              Total Expenses
+              {t('expenses.totalExpenses')}
             </span>
             <span
               data-design-text-token="mono-md"
@@ -327,7 +335,7 @@ export default function ExpensesStep({
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              Cash in Hand (Malik)
+              {t('expenses.cashInHand')}
             </span>
             <span
               data-design-text-token="mono-lg"
@@ -347,7 +355,7 @@ export default function ExpensesStep({
             data-component-variant="tertiary"
             className="col-span-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-lg"
           >
-            <span data-design-text-token="label-lg">Back</span>
+            <span data-design-text-token="label-lg">{t('common.back')}</span>
           </button>
           <button
             type="button"
@@ -357,7 +365,7 @@ export default function ExpensesStep({
             data-component-variant="primary"
             className="col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
           >
-            <span data-design-text-token="label-lg">Generate Way Bill</span>
+            <span data-design-text-token="label-lg">{t('expenses.generate')}</span>
             <Icon name="receipt_long" className="text-[20px]" />
           </button>
         </div>

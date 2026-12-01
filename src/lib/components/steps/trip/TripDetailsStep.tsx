@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { formatWaybillDate } from '../../../format.ts';
 import type { Step, Trip } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
@@ -7,6 +8,7 @@ import BusCombobox from './BusCombobox.tsx';
 
 type TripDetailsStepProps = {
   trip: Trip;
+  dateDisplay: string;
   savedBuses: string[];
   onChangeTrip: (next: Trip) => void;
   onSaveBus: (bus: string) => void;
@@ -15,11 +17,13 @@ type TripDetailsStepProps = {
 
 export default function TripDetailsStep({
   trip,
+  dateDisplay,
   savedBuses,
   onChangeTrip,
   onSaveBus,
   onNavigate,
 }: TripDetailsStepProps) {
+  const { t } = useTranslation();
   const updateField = <K extends keyof Trip>(key: K, value: Trip[K]) => {
     onChangeTrip({ ...trip, [key]: value });
   };
@@ -27,7 +31,7 @@ export default function TripDetailsStep({
   return (
     <>
       <StepHeader
-        title="Bus & Trip Details"
+        title={t('trip.title')}
         currentStep="trip"
         onNavigate={onNavigate}
       />
@@ -44,14 +48,14 @@ export default function TripDetailsStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-on-surface"
             >
-              Trip Info
+              {t('trip.tripInfo')}
             </h2>
           </header>
 
           <DateRow
             editable
             dateISO={trip.dateISO}
-            dateDisplay={trip.date}
+            dateDisplay={dateDisplay}
             onDateChange={(nextISO) => {
               const iso = nextISO || '2026-11-24';
               onChangeTrip({
@@ -81,7 +85,7 @@ export default function TripDetailsStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-on-surface"
             >
-              Staff on Duty
+              {t('trip.staffOnDuty')}
             </h2>
           </header>
 
@@ -95,13 +99,13 @@ export default function TripDetailsStep({
               data-design-text-token="label-md"
               className="font-label text-label-md text-light-on-surface-variant"
             >
-              Driver Name
+              {t('trip.driverName')}
             </span>
             <input
               id="driver-name-input"
               type="text"
               value={trip.driverName}
-              placeholder="Enter driver name"
+              placeholder={t('trip.driverNamePlaceholder')}
               onChange={(e) => updateField('driverName', e.target.value)}
               className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -117,13 +121,13 @@ export default function TripDetailsStep({
               data-design-text-token="label-md"
               className="font-label text-label-md text-light-on-surface-variant"
             >
-              Driver License Number
+              {t('trip.driverLicense')}
             </span>
             <input
               id="driver-license-input"
               type="text"
               value={trip.driverLicense}
-              placeholder="e.g. WB07 20180045192"
+              placeholder={t('trip.driverLicensePlaceholder')}
               onChange={(e) => updateField('driverLicense', e.target.value)}
               className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface uppercase placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -139,13 +143,13 @@ export default function TripDetailsStep({
               data-design-text-token="label-md"
               className="font-label text-label-md text-light-on-surface-variant"
             >
-              Conductor Name
+              {t('trip.conductorName')}
             </span>
             <input
               id="conductor-name-input"
               type="text"
               value={trip.conductorName}
-              placeholder="Enter conductor name"
+              placeholder={t('trip.conductorNamePlaceholder')}
               onChange={(e) => updateField('conductorName', e.target.value)}
               className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -161,7 +165,7 @@ export default function TripDetailsStep({
               data-design-text-token="label-md"
               className="font-label text-label-md text-light-on-surface-variant"
             >
-              Bag Money (₹)
+              {t('trip.bagMoney')}
             </span>
             <div className="relative flex items-center">
               <span
@@ -189,7 +193,7 @@ export default function TripDetailsStep({
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              For reference only — not included in final balance.
+              {t('trip.bagMoneyNote')}
             </span>
           </label>
         </article>
@@ -204,7 +208,7 @@ export default function TripDetailsStep({
           data-component-variant="primary"
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container active:scale-[0.99] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
         >
-          <span data-design-text-token="label-lg">Next: Issue Tickets</span>
+          <span data-design-text-token="label-lg">{t('trip.next')}</span>
           <Icon name="arrow_forward" className="text-[20px]" />
         </button>
       </footer>

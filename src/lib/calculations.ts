@@ -66,20 +66,6 @@ export function suggestNextHundred(first: number | ''): number | '' {
 }
 
 /**
- * Format collapsed rate subtitle like "2 Full + 1 Chhit · 250 tickets".
- */
-export function formatRateSubtitle(rate: Rate): string {
-  const fullCount = getFullBundles(rate).length;
-  const chhitCount = getChhitBundles(rate).length;
-  const issued = rateIssued(rate);
-  const parts: string[] = [];
-  if (fullCount > 0) parts.push(`${fullCount} Full`);
-  if (chhitCount > 0) parts.push(`${chhitCount} Chhit`);
-  if (parts.length === 0) return `${issued} tickets`;
-  return `${parts.join(' + ')} · ${issued} tickets`;
-}
-
-/**
  * Compute aggregate closing figures for a single rate.
  */
 export function rateCalc(rate: Rate): RateCalcResult {

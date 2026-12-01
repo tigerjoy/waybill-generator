@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatRateSubtitle } from '../../../i18n/labels.ts';
 import {
   bundleIssued,
-  formatRateSubtitle,
   getChhitBundles,
   getFullBundles,
   getPerBundle,
@@ -59,6 +60,7 @@ export default function OpeningStep({
   onChangeRates,
   onNavigate,
 }: OpeningStepProps) {
+  const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(
     rates[1]?.id ?? rates[0]?.id ?? null,
   );
@@ -101,7 +103,7 @@ export default function OpeningStep({
   return (
     <>
       <StepHeader
-        title="Daily Way Bill"
+        title={t('opening.title')}
         currentStep="opening"
         onNavigate={onNavigate}
         badges={
@@ -109,7 +111,7 @@ export default function OpeningStep({
             variant="secondary"
             icon={<Icon name="confirmation_number" className="text-[16px]" />}
           >
-            Opening
+            {t('shell.opening')}
           </StatusPill>
         }
       >
@@ -117,7 +119,7 @@ export default function OpeningStep({
           dateDisplay={dateDisplay}
           trailing={
             <StatusPill id="morning-header-pill" variant="success">
-              {rates.length} Rates · {totalIssued}
+              {t('shell.ratesPill', { value: rates.length, total: totalIssued })}
             </StatusPill>
           }
         />
@@ -139,7 +141,7 @@ export default function OpeningStep({
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
         >
           <Icon name="add" className="text-[20px]" />
-          <span data-design-text-token="label-lg">Add New Ticket Rate</span>
+          <span data-design-text-token="label-lg">{t('opening.addRate')}</span>
         </button>
 
         {rates.map((rate) => {
@@ -182,7 +184,7 @@ export default function OpeningStep({
                     </span>
                     {chhits.length > 0 && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-primary whitespace-nowrap">
-                        +{chhits.length} Chhit
+                        {t('opening.chhitBadge', { value: chhits.length })}
                       </span>
                     )}
                   </div>
@@ -190,7 +192,7 @@ export default function OpeningStep({
                     data-design-text-token="label-sm"
                     className="font-label text-label-sm text-light-on-surface-variant truncate tabular-nums"
                   >
-                    {formatRateSubtitle(rate)}
+                    {formatRateSubtitle(rate, t)}
                   </span>
                 </div>
 
@@ -198,7 +200,7 @@ export default function OpeningStep({
                   <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low">
                     <button
                       type="button"
-                      aria-label={`Decrease full bundles for ₹${rate.price || 0}`}
+                      aria-label={t('opening.decreaseFullFor', { price: rate.price || 0 })}
                       onClick={(e) => {
                         e.stopPropagation();
                         updateRate(rate.id, (r) =>
@@ -214,7 +216,7 @@ export default function OpeningStep({
                     </span>
                     <button
                       type="button"
-                      aria-label={`Increase full bundles for ₹${rate.price || 0}`}
+                      aria-label={t('opening.increaseFullFor', { price: rate.price || 0 })}
                       onClick={(e) => {
                         e.stopPropagation();
                         updateRate(rate.id, (r) =>
@@ -249,11 +251,11 @@ export default function OpeningStep({
                     data-design-text-token="title-lg"
                     className="font-title text-title-lg text-light-on-surface whitespace-nowrap"
                   >
-                    ₹{rate.price || 0} Rate
+                    {t('opening.rateTitle', { price: rate.price || 0 })}
                   </h2>
                   <button
                     type="button"
-                    aria-label="Edit ticket price"
+                    aria-label={t('opening.editPrice')}
                     onClick={() =>
                       setEditingPriceId((prev) =>
                         prev === rate.id ? null : rate.id,
@@ -267,7 +269,7 @@ export default function OpeningStep({
                     data-design-text-token="label-md"
                     className="font-label text-label-md text-on-success-container bg-success-container px-gutter-sm py-gutter-xs rounded-full tabular-nums whitespace-nowrap shrink-0"
                   >
-                    {issued} issued
+                    {t('opening.issued', { value: issued })}
                   </span>
                 </div>
 
@@ -277,7 +279,7 @@ export default function OpeningStep({
                     data-component-type="button"
                     data-component-variant="icon"
                     type="button"
-                    aria-label={`Delete ₹${rate.price} ticket rate`}
+                    aria-label={t('opening.deleteRate', { price: rate.price })}
                     onClick={() => {
                       const remaining = rates.filter((r) => r.id !== rate.id);
                       onChangeRates(remaining);
@@ -295,7 +297,7 @@ export default function OpeningStep({
                     data-component-variant="icon"
                     type="button"
                     aria-expanded={true}
-                    aria-label={`Collapse ₹${rate.price} ticket rate`}
+                    aria-label={t('opening.collapseRate', { price: rate.price })}
                     onClick={() => {
                       setActiveId(null);
                       setEditingPriceId(null);
@@ -315,14 +317,14 @@ export default function OpeningStep({
                       data-design-text-token="label-md"
                       className="font-label text-label-md text-light-on-surface-variant"
                     >
-                      Ticket price (₹)
+                      {t('opening.ticketPrice')}
                     </span>
                     <div className="flex items-center gap-gutter-xs">
                       <input
                         type="text"
                         inputMode="numeric"
                         value={rate.price}
-                        aria-label="Ticket price in rupees"
+                        aria-label={t('opening.ticketPriceAria')}
                         onChange={(e) => {
                           const price = parseIntDigits(e.target.value);
                           updateRate(rate.id, (r) => ({ ...r, price }));
@@ -334,7 +336,7 @@ export default function OpeningStep({
                         onClick={() => setEditingPriceId(null)}
                         className="min-h-[38px] px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-sm"
                       >
-                        Done
+                        {t('common.done')}
                       </button>
                     </div>
                   </div>
@@ -346,12 +348,12 @@ export default function OpeningStep({
                       data-design-text-token="label-lg"
                       className="font-label text-label-lg text-light-on-surface"
                     >
-                      Full Bundles
+                      {t('opening.fullBundles')}
                     </span>
                     <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low">
                       <button
                         type="button"
-                        aria-label="Decrease full bundles"
+                        aria-label={t('opening.decreaseFull')}
                         onClick={() =>
                           updateRate(rate.id, (r) =>
                             setFullBundleCountOnRate(r, fullCount - 1),
@@ -366,7 +368,7 @@ export default function OpeningStep({
                       </span>
                       <button
                         type="button"
-                        aria-label="Increase full bundles"
+                        aria-label={t('opening.increaseFull')}
                         onClick={() =>
                           updateRate(rate.id, (r) =>
                             setFullBundleCountOnRate(r, fullCount + 1),
@@ -386,13 +388,13 @@ export default function OpeningStep({
                           data-design-text-token="label-sm"
                           className="font-label text-label-sm text-light-on-surface-variant"
                         >
-                          Tickets / bundle:
+                          {t('opening.ticketsPerBundle')}
                         </span>
                         <input
                           type="text"
                           inputMode="numeric"
                           value={perBundle}
-                          aria-label="Tickets per bundle"
+                          aria-label={t('opening.ticketsPerBundleAria')}
                           onChange={(e) => {
                             const val = parseIntDigits(e.target.value);
                             updateRate(rate.id, (r) => ({
@@ -410,7 +412,7 @@ export default function OpeningStep({
                           onClick={() => setEditingPerBundleId(null)}
                           className="min-h-[36px] px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-sm"
                         >
-                          Done
+                          {t('common.done')}
                         </button>
                       </div>
                     ) : (
@@ -420,23 +422,23 @@ export default function OpeningStep({
                             data-design-text-token="label-sm"
                             className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
                           >
-                            {perBundle} / bundle
+                            {t('opening.perBundle', { value: perBundle })}
                           </span>
                           <span
                             data-design-text-token="label-sm"
                             className="font-label text-label-sm font-semibold text-light-primary bg-light-surface-container px-2 py-0.5 rounded-full tabular-nums"
                           >
-                            {fullTotal} tickets
+                            {t('opening.tickets', { value: fullTotal })}
                           </span>
                         </div>
                         <button
                           type="button"
-                          aria-label="Edit tickets per bundle"
+                          aria-label={t('opening.editPerBundle')}
                           onClick={() => setEditingPerBundleId(rate.id)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-sm hover:bg-light-surface-container transition-colors shrink-0"
                         >
                           <Icon name="tune" className="text-[15px]" />
-                          <span>Edit</span>
+                          <span>{t('common.edit')}</span>
                         </button>
                       </>
                     )}
@@ -448,7 +450,7 @@ export default function OpeningStep({
                     data-design-text-token="label-lg"
                     className="font-label text-label-lg text-light-on-surface"
                   >
-                    Chhit Bundles
+                    {t('opening.chhitBundles')}
                   </span>
 
                   {chhits.map((b, cIdx) => {
@@ -465,18 +467,18 @@ export default function OpeningStep({
                             data-design-text-token="label-lg"
                             className="font-label text-label-lg text-light-on-surface"
                           >
-                            Chhit {cIdx + 1}
+                            {t('opening.chhit', { index: cIdx + 1 })}
                           </span>
                           <div className="flex items-center gap-gutter-xs">
                             <span
                               data-design-text-token="label-md"
                               className="font-label text-label-md text-light-primary tabular-nums"
                             >
-                              {cCount} tickets
+                              {t('opening.tickets', { value: cCount })}
                             </span>
                             <button
                               type="button"
-                              aria-label={`Remove Chhit ${cIdx + 1}`}
+                              aria-label={t('opening.removeChhit', { index: cIdx + 1 })}
                               onClick={() => {
                                 updateRate(rate.id, (r) => ({
                                   ...r,
@@ -498,13 +500,13 @@ export default function OpeningStep({
                               data-design-text-token="label-sm"
                               className="font-label text-label-sm text-light-on-surface-variant"
                             >
-                              First ticket no.
+                              {t('opening.firstTicket')}
                             </span>
                             <input
                               type="text"
                               inputMode="numeric"
                               value={b.first === '' ? '' : b.first}
-                              placeholder="Enter no."
+                              placeholder={t('opening.enterNo')}
                               onChange={(e) => {
                                 const raw = e.target.value.replace(/[^\d]/g, '');
                                 const nextFirst: number | '' = raw
@@ -541,13 +543,13 @@ export default function OpeningStep({
                               data-design-text-token="label-sm"
                               className="font-label text-label-sm text-light-on-surface-variant"
                             >
-                              Last ticket no.
+                              {t('opening.lastTicket')}
                             </span>
                             <input
                               type="text"
                               inputMode="numeric"
                               value={b.last === '' ? '' : b.last}
-                              placeholder="Enter no."
+                              placeholder={t('opening.enterNo')}
                               onChange={(e) => {
                                 const raw = e.target.value.replace(/[^\d]/g, '');
                                 const nextLast: number | '' = raw
@@ -600,7 +602,7 @@ export default function OpeningStep({
                   >
                     <Icon name="add" className="text-[20px]" />
                     <span data-design-text-token="label-lg">
-                      Add Chhit Bundle
+                      {t('opening.addChhit')}
                     </span>
                   </button>
                 </div>
@@ -616,14 +618,14 @@ export default function OpeningStep({
             data-design-text-token="label-md"
             className="font-label text-label-md text-light-on-surface-variant"
           >
-            Total tickets issued
+            {t('opening.totalIssued')}
           </span>
           <span
             id="morning-footer-total"
             data-design-text-token="mono-lg"
             className="font-mono text-mono-lg text-light-on-surface tabular-nums"
           >
-            {totalIssued} tickets
+            {t('opening.tickets', { value: totalIssued })}
           </span>
         </div>
         <div className="grid grid-cols-3 gap-gutter-sm">
@@ -635,7 +637,7 @@ export default function OpeningStep({
             data-component-variant="tertiary"
             className="col-span-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-lg"
           >
-            <span data-design-text-token="label-lg">Back</span>
+            <span data-design-text-token="label-lg">{t('common.back')}</span>
           </button>
           <button
             id="btn-save-morning"
@@ -647,7 +649,7 @@ export default function OpeningStep({
             className="col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
           >
             <Icon name="lock" className="text-[20px]" />
-            <span data-design-text-token="label-lg">Save Opening</span>
+            <span data-design-text-token="label-lg">{t('opening.save')}</span>
           </button>
         </div>
       </footer>

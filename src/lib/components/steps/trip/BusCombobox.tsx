@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Icon from '../../ui/Icon.tsx';
 
 type BusComboboxProps = {
@@ -14,6 +15,7 @@ export default function BusCombobox({
   onChange,
   onSaveBus,
 }: BusComboboxProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [filterText, setFilterText] = useState('');
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -51,7 +53,7 @@ export default function BusCombobox({
         data-design-text-token="label-md"
         className="font-label text-label-md text-light-on-surface-variant"
       >
-        Bus Number (Gari No.)
+        {t('bus.label')}
       </label>
       <div className="relative flex items-center">
         <input
@@ -63,7 +65,7 @@ export default function BusCombobox({
           aria-expanded={open}
           aria-controls="bus-number-listbox"
           value={value}
-          placeholder="Type or select bus no."
+          placeholder={t('bus.placeholder')}
           autoComplete="off"
           onFocus={() => {
             setFilterText('');
@@ -80,7 +82,7 @@ export default function BusCombobox({
         <button
           id="bus-dropdown-toggle"
           type="button"
-          aria-label="Show saved bus numbers"
+          aria-label={t('bus.showSaved')}
           aria-expanded={open}
           aria-controls="bus-number-listbox"
           onClick={() => {
@@ -101,14 +103,14 @@ export default function BusCombobox({
         data-design-text-token="label-sm"
         className="font-label text-label-sm text-light-on-surface-variant"
       >
-        Type a new bus number or pick from saved buses.
+        {t('bus.hint')}
       </span>
 
       {open && (
         <ul
           id="bus-number-listbox"
           role="listbox"
-          aria-label="Saved bus numbers"
+          aria-label={t('bus.savedList')}
           className="absolute left-0 right-0 top-[76px] z-30 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg py-gutter-xs max-h-56 overflow-y-auto"
         >
           {matches.map((bus) => {
@@ -128,7 +130,7 @@ export default function BusCombobox({
               >
                 <span>{bus}</span>
                 <span className="font-label text-label-sm text-light-on-surface-variant">
-                  Saved
+                  {t('bus.saved')}
                 </span>
               </li>
             );
@@ -147,7 +149,7 @@ export default function BusCombobox({
               className="px-gutter-md py-gutter-sm min-h-[44px] flex items-center gap-gutter-sm cursor-pointer hover:bg-light-surface-container-low text-light-primary font-label text-label-md border-t border-light-outline-variant"
             >
               <Icon name="add_circle_outline" className="text-[18px]" />
-              <span>Save &ldquo;{query}&rdquo;</span>
+              <span>{t('bus.save', { value: query })}</span>
             </li>
           )}
         </ul>

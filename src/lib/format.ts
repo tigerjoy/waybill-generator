@@ -1,3 +1,5 @@
+import type { Language } from './i18n/languages.ts';
+
 /**
  * Format an amount in Indian Rupees with grouping and Unicode minus for negatives.
  */
@@ -37,18 +39,55 @@ const MONTHS = [
   'Dec',
 ] as const;
 
+const FALLBACK_ISO = '2026-11-24';
+
+/** Parse an ISO date as UTC so the result never shifts with device timezone. */
+function parseISODate(iso: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /**
- * Format ISO date (YYYY-MM-DD) into "Tue, 24 Nov 2026".
+ * Format ISO date (YYYY-MM-DD) into "Tue, 24 Nov 2026" (English) or its
+ * Bengali equivalent. Storage always calls this without a language, so the
+ * saved `Trip.date` string stays in English; callers pass the active language
+ * when displaying it.
  */
-export function formatWaybillDate(iso: string): string {
-  if (!iso) return 'Tue, 24 Nov 2026';
-  const parts = iso.split('-');
-  if (parts.length !== 3) return 'Tue, 24 Nov 2026';
-  const d = new Date(
-    parseInt(parts[0], 10),
-    parseInt(parts[1], 10) - 1,
-    parseInt(parts[2], 10),
-  );
-  if (Number.isNaN(d.getTime())) return 'Tue, 24 Nov 2026';
-  return `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+export function formatWaybillDate(
+  iso: string,
+  language: Language = 'en',
+): string {
+  const date = parseISODate(iso) ?? parseISODate(FALLBACK_ISO)!;
+
+  if (language === 'bn') {
+    return new Intl.DateTimeFormat('bn-BD', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(date);
+  }
+
+  return `${DAYS[date.getUTCDay()]}, ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/** Short form used on the printed way bill, e.g. "24 Nov 2026". */
+export function formatWaybillDateShort(
+  iso: string,
+  language: Language = 'en',
+): string {
+  const date = parseISODate(iso) ?? parseISODate(FALLBACK_ISO)!;
+
+  if (language === 'bn') {
+    return new Intl.DateTimeFormat('bn-BD', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(date);
+  }
+
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
