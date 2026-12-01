@@ -1,47 +1,85 @@
-# Svelte + TS + Vite
+# Waybill Generator
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+A small offline-friendly SPA for preparing daily way bills (opening, closing, expenses and a
+final printable record) for a bus travel business. Built with **React 19 + TypeScript + Vite**,
+deployed as a static site to GitHub Pages using hash routing.
 
-## Recommended IDE Setup
+The UI is available in **English** and **Bengali**.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+## Getting started
 
-## Need an official Svelte framework?
-
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
-
-## Technical considerations
-
-**Why use this over SvelteKit?**
-
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
-
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
-
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
-
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
-
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
-
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+```bash
+npm install
+npm run dev        # local dev server
+npm run check      # tsc for app + config (run this before every commit)
+npm run build      # production build into dist/
+npm run preview    # serve the production build locally
 ```
+
+Recommended IDE setup: VS Code with the ESLint/TypeScript tooling. There is no framework-specific
+extension requirement — this is a plain Vite React template.
+
+## How the app is put together
+
+```
+src/
+  main.tsx                       React root; imports i18n init and app.css
+  App.tsx                        step routing + all root state + localStorage effects
+  app.css                        Tailwind entry, CSS variables, font imports
+  lib/
+    types.ts                     Step, Trip, Rate, Bundle, ExpensesInput, WaybillState…
+    calculations.ts              pure rate/expense maths
+    format.ts                    INR, number parsing, EN/BN date formatting
+    storage.ts                   defaults + load/persist helpers
+    i18n/
+      index.ts                   i18next setup
+      languages.ts               detection, supported codes, localStorage key
+      en.ts                      English catalogue (source of truth for keys)
+      bn.ts                      Bengali catalogue (typed to match en.ts)
+      useLanguage.ts             typed hook + language setter
+      labels.ts                  composed, translated labels
+      i18next.d.ts               typed key/options augmentation
+    components/
+      shell/                     AppShell, StepHeader, Stepper, StageTabs, DateRow, StatusPill
+      ui/                        Icon, StatusPill helpers
+      steps/                     trip / opening / closing / expenses / final screens
+```
+
+See `docs/component-breakdown.md` for the UI requirements inventory and `docs/PROGRESS.md` for
+the learning log. `AGENTS.md` holds the teaching contract for this repo.
+
+## Routing and persistence
+
+Routing is hash-based (`#/trip`, `#/opening`, …), so GitHub Pages needs no rewrite rule. State
+lives in `App.tsx` and is mirrored to `localStorage` by effects in `App.tsx` / `storage.ts`:
+
+| Key | Contents |
+| --- | --- |
+| `joymaa_waybill_v1` | trip details |
+| `joymaa_waybill_v2` | rates, closing summary, expenses |
+| `joymaa_saved_buses` | saved bus numbers for the combobox |
+| `joymaa_language` | chosen UI language (`en` or `bn`) |
+
+## Internationalisation
+
+- `react-i18next` provides `t()` and re-renders on language change.
+- `en.ts` is `as const`; `bn.ts` uses a mapped type so TypeScript rejects a missing or extra key.
+- Initial language: saved choice → `navigator.language` (`bn`, `bn-BD`, `bn-IN`) → `en`.
+- The toggle in the header writes the choice to `localStorage` and updates `<html lang>` and the
+  document title.
+- Dates are always stored in English (`Trip.date` / `Trip.dateISO`) and formatted for display
+  with `Intl.DateTimeFormat` in the active language. Currency/number grouping stays in Latin
+  digits so ticket ranges remain unambiguous.
+- Bengali glyphs are served from a self-hosted `@fontsource/noto-sans-bengali` subset.
+
+## Styling
+
+Tailwind CSS is compiled at build time from `tailwind.config.js` and `src/app.css`. The design
+tokens are Tailwind theme colours plus CSS variables in `app.css`. Do not add a Tailwind CDN
+`<script>` — the app must work on older phones and slow connections.
+
+## Deployment
+
+Build with `npm run build`, then publish `dist/`. Configure Vite's `base` for a project-pages
+subpath if the repository is not served from the domain root (hash routing itself needs no server
+rewrite).
