@@ -79,12 +79,12 @@ export default {
         'page-margin': '16px',
       },
       fontFamily: {
-        display: ['"Plus Jakarta Sans"', 'sans-serif'],
-        headline: ['"Plus Jakarta Sans"', 'sans-serif'],
-        title: ['"Plus Jakarta Sans"', 'sans-serif'],
-        body: ['"Open Sans"', 'sans-serif'],
-        label: ['"Open Sans"', 'sans-serif'],
-        mono: ['"Source Code Pro"', 'monospace'],
+        display: ['"Plus Jakarta Sans"', '"Noto Sans Bengali"', 'sans-serif'],
+        headline: ['"Plus Jakarta Sans"', '"Noto Sans Bengali"', 'sans-serif'],
+        title: ['"Plus Jakarta Sans"', '"Noto Sans Bengali"', 'sans-serif'],
+        body: ['"Open Sans"', '"Noto Sans Bengali"', 'sans-serif'],
+        label: ['"Open Sans"', '"Noto Sans Bengali"', 'sans-serif'],
+        mono: ['"Source Code Pro"', '"Noto Sans Bengali"', 'monospace'],
       },
       fontSize: {
         'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],

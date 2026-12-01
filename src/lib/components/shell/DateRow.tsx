@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import Icon from '../ui/Icon.tsx';
 
 type DateRowProps = {
@@ -16,6 +17,7 @@ export default function DateRow({
   onDateChange,
   trailing,
 }: DateRowProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   if (editable) {
@@ -31,7 +33,7 @@ export default function DateRow({
           id="waybill-date-input"
           type="date"
           value={dateISO}
-          aria-label="Way Bill Date"
+          aria-label={t('shell.wayBillDate')}
           onClick={() => {
             try {
               inputRef.current?.showPicker?.();
@@ -49,7 +51,7 @@ export default function DateRow({
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              Way Bill Date
+              {t('shell.wayBillDate')}
             </span>
             <span
               id="waybill-date-display"
@@ -81,7 +83,7 @@ export default function DateRow({
             data-design-text-token="label-sm"
             className="font-label text-label-sm text-light-on-surface-variant"
           >
-            Way Bill Date
+            {t('shell.wayBillDate')}
           </span>
           <span
             data-design-text-token="title-md"

@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   computeClosingSummary,
   computeExpenses,
   rateCalc,
 } from '../../../calculations.ts';
-import { fmtINR } from '../../../format.ts';
+import { fmtINR, formatWaybillDateShort } from '../../../format.ts';
+import { useLanguage } from '../../../i18n/useLanguage.ts';
 import type { ExpensesInput, Rate, Step, Trip } from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
@@ -23,34 +25,38 @@ export default function FinalWaybillStep({
   onNavigate,
 }: FinalWaybillStepProps) {
   const [copied, setCopied] = useState(false);
+  const { t } = useTranslation();
+  const { language } = useLanguage();
 
   const summary = computeClosingSummary(rates);
   const computedExp = computeExpenses(summary.grandTotal, expenses);
-  const shortDate = trip.date.replace(/^[A-Za-z]+,\s*/, '');
+  const shortDate = formatWaybillDateShort(trip.dateISO, language);
   const bagMoneyValue = parseFloat(trip.bagMoney) || 0;
 
   const expenseRows: ReadonlyArray<[string, number]> = [
-    [`Driver's Pay (${computedExp.driverPct}%)`, computedExp.driverPay],
-    [
-      `Conductor's Pay (${computedExp.conductorPct}%)`,
-      computedExp.conductorPay,
-    ],
-    ['Diesel', computedExp.diesel],
-    ['Pujo', computedExp.pujo],
-    ['Petty (Starter)', computedExp.petty],
-    ['Syndicate Fund', computedExp.syndicate],
-    ['Toll Tax', computedExp.toll],
-    ['Late Fine', computedExp.lateFine],
-    ['Tyre Work', computedExp.tyreWork],
-    ['Mobil', computedExp.mobil],
+    [t('final.driverPay', { percent: computedExp.driverPct }), computedExp.driverPay],
+    [t('final.conductorPay', { percent: computedExp.conductorPct }), computedExp.conductorPay],
+    [t('final.diesel'), computedExp.diesel],
+    [t('final.pujo'), computedExp.pujo],
+    [t('final.petty'), computedExp.petty],
+    [t('final.syndicate'), computedExp.syndicate],
+    [t('final.toll'), computedExp.toll],
+    [t('final.lateFine'), computedExp.lateFine],
+    [t('final.tyreWork'), computedExp.tyreWork],
+    [t('final.mobil'), computedExp.mobil],
   ];
 
   const handleShare = () => {
     const bus = trip.busNo || 'WB 07 J 4625';
-    const text = `Joy Maa Travels — Daily Way Bill\nBus: ${bus}\nTotal Sale: ${fmtINR(summary.grandTotal)}\nTotal Expenses: ${fmtINR(computedExp.totalExpenses)}\nCash in Hand (Malik): ${fmtINR(computedExp.cashInHand)}`;
+    const text = t('final.shareText', {
+      bus,
+      sale: fmtINR(summary.grandTotal),
+      expenses: fmtINR(computedExp.totalExpenses),
+      cash: fmtINR(computedExp.cashInHand),
+    });
 
     if (navigator.share) {
-      navigator.share({ title: 'Daily Way Bill', text }).catch(() => {});
+      navigator.share({ title: t('final.shareTitle'), text }).catch(() => {});
     } else if (navigator.clipboard) {
       navigator.clipboard
         .writeText(text)
@@ -65,7 +71,7 @@ export default function FinalWaybillStep({
   return (
     <>
       <StepHeader
-        title="Final Way Bill"
+        title={t('final.title')}
         currentStep="final"
         onNavigate={onNavigate}
       />
@@ -82,13 +88,13 @@ export default function FinalWaybillStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-primary tracking-wide uppercase"
             >
-              JOY GURU / JOY MAA TRAVELS
+              {t('final.brand')}
             </span>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              DAILY WAY BILL RECORD
+              {t('final.record')}
             </span>
           </div>
 
@@ -98,7 +104,7 @@ export default function FinalWaybillStep({
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
-                Date
+                {t('final.date')}
               </span>
               <span
                 data-design-text-token="label-md"
@@ -112,7 +118,7 @@ export default function FinalWaybillStep({
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
-                Bus No.
+                {t('final.busNo')}
               </span>
               <span
                 data-design-text-token="mono-md"
@@ -126,7 +132,7 @@ export default function FinalWaybillStep({
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
-                Driver
+                {t('final.driver')}
               </span>
               <span
                 data-design-text-token="label-md"
@@ -140,7 +146,7 @@ export default function FinalWaybillStep({
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
-                Conductor
+                {t('final.conductor')}
               </span>
               <span
                 data-design-text-token="label-md"
@@ -154,7 +160,7 @@ export default function FinalWaybillStep({
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
-                Trips
+                {t('final.trips')}
               </span>
               <span
                 data-design-text-token="label-md"
@@ -168,7 +174,7 @@ export default function FinalWaybillStep({
                 data-design-text-token="label-sm"
                 className="font-label text-label-sm text-light-on-surface-variant"
               >
-                Bag Money (Ref)
+                {t('final.bagMoney')}
               </span>
               <span
                 data-design-text-token="label-md"
@@ -191,13 +197,13 @@ export default function FinalWaybillStep({
               data-design-text-token="title-md"
               className="font-title text-title-md text-light-on-surface"
             >
-              Ticket Sales
+              {t('final.ticketSales')}
             </h2>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
             >
-              {summary.totalSold} sold
+              {t('final.sold', { value: summary.totalSold })}
             </span>
           </header>
 
@@ -206,25 +212,25 @@ export default function FinalWaybillStep({
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant"
             >
-              Rate
+              {t('final.rate')}
             </span>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant text-right"
             >
-              Iss
+              {t('final.issued')}
             </span>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant text-right"
             >
-              Ret
+              {t('final.returned')}
             </span>
             <span
               data-design-text-token="label-sm"
               className="font-label text-label-sm text-light-on-surface-variant text-right"
             >
-              Amount
+              {t('final.amount')}
             </span>
           </div>
 
@@ -268,7 +274,7 @@ export default function FinalWaybillStep({
               data-design-text-token="label-lg"
               className="font-label text-label-lg text-light-on-surface"
             >
-              TOTAL SALE
+              {t('final.totalSale')}
             </span>
             <span
               data-design-text-token="mono-lg"
@@ -290,7 +296,7 @@ export default function FinalWaybillStep({
               data-design-text-token="title-md"
               className="font-title text-title-md text-light-on-surface"
             >
-              Expenses &amp; Staff Pay
+              {t('final.expensesStaff')}
             </h2>
           </header>
 
@@ -316,7 +322,7 @@ export default function FinalWaybillStep({
               data-design-text-token="label-lg"
               className="font-label text-label-lg text-light-on-surface"
             >
-              TOTAL EXPENSES
+              {t('final.totalExpenses')}
             </span>
             <span
               data-design-text-token="mono-lg"
@@ -338,7 +344,7 @@ export default function FinalWaybillStep({
               data-design-text-token="label-md"
               className="font-label text-label-md text-on-success-container"
             >
-              Total Sale − Total Expenses
+              {t('final.saleMinusExpenses')}
             </span>
             <span
               data-design-text-token="label-md"
@@ -352,7 +358,7 @@ export default function FinalWaybillStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-on-success-container"
             >
-              Cash in Hand (Malik)
+              {t('final.cashInHand')}
             </span>
             <span
               data-design-text-token="display-lg-mobile"
@@ -374,7 +380,7 @@ export default function FinalWaybillStep({
           className="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md"
         >
           <Icon name="edit" className="text-[18px]" />
-          <span data-design-text-token="label-md">Edit</span>
+          <span data-design-text-token="label-md">{t('common.edit')}</span>
         </button>
 
         <button
@@ -387,7 +393,7 @@ export default function FinalWaybillStep({
         >
           <Icon name="share" className="text-[18px]" />
           <span data-design-text-token="label-md">
-            {copied ? 'Copied!' : 'Share'}
+            {copied ? t('final.copied') : t('final.share')}
           </span>
         </button>
 
@@ -400,7 +406,7 @@ export default function FinalWaybillStep({
           className="inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
         >
           <Icon name="check_circle" className="text-[18px]" />
-          <span data-design-text-token="label-md">Done</span>
+          <span data-design-text-token="label-md">{t('common.done')}</span>
         </button>
       </footer>
     </>

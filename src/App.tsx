@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { computeClosingSummary } from './lib/calculations.ts';
+import { formatWaybillDate } from './lib/format.ts';
+import { useLanguage } from './lib/i18n/useLanguage.ts';
 import AppShell from './lib/components/shell/AppShell.tsx';
 import ClosingStep from './lib/components/steps/closing/ClosingStep.tsx';
 import ExpensesStep from './lib/components/steps/expenses/ExpensesStep.tsx';
@@ -29,6 +32,8 @@ function parseStepFromHash(hash: string): Step {
 }
 
 export default function App() {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
   const [step, setStep] = useState<Step>(() =>
     parseStepFromHash(window.location.hash),
   );
@@ -41,6 +46,11 @@ export default function App() {
   const [savedBuses, setSavedBuses] = useState<string[]>(() =>
     loadSavedBuses(),
   );
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = t('app.title');
+  }, [language, t]);
 
   useEffect(() => {
     const targetHash = `#/${step}`;
@@ -85,12 +95,14 @@ export default function App() {
   };
 
   const totalSale = computeClosingSummary(rates).grandTotal;
+  const dateDisplay = formatWaybillDate(trip.dateISO, language);
 
   return (
     <AppShell>
       {step === 'trip' && (
         <TripDetailsStep
           trip={trip}
+          dateDisplay={dateDisplay}
           savedBuses={savedBuses}
           onChangeTrip={setTrip}
           onSaveBus={handleSaveBus}
@@ -100,7 +112,7 @@ export default function App() {
 
       {step === 'opening' && (
         <OpeningStep
-          dateDisplay={trip.date}
+          dateDisplay={dateDisplay}
           rates={rates}
           onChangeRates={setRates}
           onNavigate={navigate}
@@ -109,7 +121,7 @@ export default function App() {
 
       {step === 'closing' && (
         <ClosingStep
-          dateDisplay={trip.date}
+          dateDisplay={dateDisplay}
           rates={rates}
           onChangeRates={setRates}
           onNavigate={navigate}

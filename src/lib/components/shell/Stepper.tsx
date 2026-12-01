@@ -1,12 +1,5 @@
+import { useTranslation } from 'react-i18next';
 import { STEP_KEYS, type Step } from '../../types.ts';
-
-const STEP_LABELS: Record<Step, string> = {
-  trip: 'Step 1: Bus & Trip Details',
-  opening: 'Step 2: Morning Opening',
-  closing: 'Step 3: Evening Closing',
-  expenses: 'Step 4: Daily Expenses',
-  final: 'Step 5: Final Way Bill',
-};
 
 type StepperProps = {
   currentStep: Step;
@@ -14,6 +7,14 @@ type StepperProps = {
 };
 
 export default function Stepper({ currentStep, onNavigate }: StepperProps) {
+  const { t } = useTranslation();
+  const stepLabels: Record<Step, string> = {
+    trip: t('step.labels.trip'),
+    opening: t('step.labels.opening'),
+    closing: t('step.labels.closing'),
+    expenses: t('step.labels.expenses'),
+    final: t('step.labels.final'),
+  };
   const currentIdx = STEP_KEYS.indexOf(currentStep);
   const allComplete = currentStep === 'final';
 
@@ -22,8 +23,11 @@ export default function Stepper({ currentStep, onNavigate }: StepperProps) {
       className="grid grid-cols-5 gap-gutter-xs"
       aria-label={
         allComplete
-          ? 'Step 5 of 5 complete'
-          : `Step ${currentIdx + 1} of 5 progress`
+          ? t('step.complete', { total: STEP_KEYS.length })
+          : t('step.progressAria', {
+              current: currentIdx + 1,
+              total: STEP_KEYS.length,
+            })
       }
     >
       {STEP_KEYS.map((key, idx) => {
@@ -51,7 +55,7 @@ export default function Stepper({ currentStep, onNavigate }: StepperProps) {
             key={key}
             type="button"
             onClick={() => onNavigate(key)}
-            aria-label={STEP_LABELS[key]}
+            aria-label={stepLabels[key]}
             aria-current={isCurrent ? 'step' : undefined}
             className={`block w-full py-1 -my-1 cursor-pointer transition-opacity ${
               isCurrent ? '' : 'hover:opacity-80'

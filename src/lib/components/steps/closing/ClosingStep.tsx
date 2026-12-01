@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   chhitItemCount,
   computeClosingSummary,
@@ -25,6 +26,7 @@ export default function ClosingStep({
   onChangeRates,
   onNavigate,
 }: ClosingStepProps) {
+  const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(
     rates[1]?.id ?? rates[0]?.id ?? null,
   );
@@ -38,7 +40,7 @@ export default function ClosingStep({
   return (
     <>
       <StepHeader
-        title="Daily Way Bill"
+        title={t('closing.title')}
         currentStep="closing"
         onNavigate={onNavigate}
         badges={
@@ -46,7 +48,7 @@ export default function ClosingStep({
             variant="secondary"
             icon={<Icon name="receipt_long" className="text-[16px]" />}
           >
-            Closing
+            {t('shell.closing')}
           </StatusPill>
         }
       >
@@ -57,7 +59,7 @@ export default function ClosingStep({
               variant="success"
               icon={<Icon name="lock" className="text-[14px]" />}
             >
-              Opening Saved
+              {t('shell.openingSaved')}
             </StatusPill>
           }
         />
@@ -84,8 +86,7 @@ export default function ClosingStep({
             data-design-text-token="body-md"
             className="font-body text-body-md text-light-on-surface-variant text-pretty"
           >
-            Enter only the bundles returned by the conductor—sold tickets and
-            collection calculate automatically.
+            {t('closing.info')}
           </p>
         </div>
 
@@ -101,9 +102,9 @@ export default function ClosingStep({
               data-design-text-token="title-lg"
               className="font-title text-title-lg text-light-on-surface"
             >
-              Daily Collection Summary
+              {t('closing.summary')}
             </h2>
-            <StatusPill variant="success">Auto</StatusPill>
+            <StatusPill variant="success">{t('closing.auto')}</StatusPill>
           </header>
 
           <div className="flex flex-col gap-gutter-sm">
@@ -115,7 +116,7 @@ export default function ClosingStep({
                     data-design-text-token="body-md"
                     className="font-body text-body-md text-light-on-surface-variant"
                   >
-                    ₹{r.price} ({rc.sold} sold)
+                    {t('closing.priceSold', { price: r.price, sold: rc.sold })}
                   </span>
                   <span
                     data-design-text-token="mono-md"
@@ -132,7 +133,7 @@ export default function ClosingStep({
                 data-design-text-token="title-md"
                 className="font-title text-title-md text-light-on-surface"
               >
-                Grand Total Collection
+                {t('closing.grandTotalCollection')}
               </span>
               <span
                 data-design-text-token="display-lg-mobile"
@@ -166,7 +167,7 @@ export default function ClosingStep({
                     data-design-text-token="body-md"
                     className="font-body text-body-md text-light-on-surface-variant tabular-nums"
                   >
-                    {rc.sold} sold
+                    {t('closing.sold', { value: rc.sold })}
                   </span>
                 </div>
                 <div className="flex items-center gap-gutter-sm">
@@ -202,7 +203,7 @@ export default function ClosingStep({
                     data-design-text-token="title-lg"
                     className="font-title text-title-lg text-light-on-surface whitespace-nowrap"
                   >
-                    ₹{rate.price} Rate
+                    {t('opening.rateTitle', { price: rate.price })}
                   </h2>
                   <span
                     data-design-text-token="label-md"
@@ -217,7 +218,7 @@ export default function ClosingStep({
                   data-component-variant="icon"
                   type="button"
                   aria-expanded={true}
-                  aria-label={`Collapse ₹${rate.price} ticket rate`}
+                  aria-label={t('closing.collapseRate', { price: rate.price })}
                   onClick={() => setActiveId(null)}
                   className="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
                 >
@@ -232,7 +233,7 @@ export default function ClosingStep({
                       data-design-text-token="label-sm"
                       className="font-label text-label-sm text-light-on-surface-variant"
                     >
-                      Issued
+                      {t('closing.issued')}
                     </span>
                     <span
                       data-design-text-token="mono-md"
@@ -246,7 +247,7 @@ export default function ClosingStep({
                       data-design-text-token="label-sm"
                       className="font-label text-label-sm text-light-on-surface-variant"
                     >
-                      Returned
+                      {t('closing.returned')}
                     </span>
                     <span
                       data-design-text-token="mono-md"
@@ -260,7 +261,7 @@ export default function ClosingStep({
                       data-design-text-token="label-sm"
                       className="font-label text-label-sm text-light-on-surface-variant"
                     >
-                      Sold
+                      {t('closing.soldLabel')}
                     </span>
                     <span
                       data-design-text-token="mono-md"
@@ -277,20 +278,23 @@ export default function ClosingStep({
                       data-design-text-token="label-lg"
                       className="font-label text-label-lg text-light-on-surface"
                     >
-                      Full Bundles Returned
+                      {t('closing.fullReturned')}
                     </span>
                     <span
                       data-design-text-token="label-sm"
                       className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
                     >
-                      Issued: {rc.fullIssuedCount} · {rc.perBundle}/bundle
+                      {t('closing.issuedPerBundle', {
+                        value: rc.fullIssuedCount,
+                        per: rc.perBundle,
+                      })}
                     </span>
                   </div>
                   <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low shrink-0">
                     <button
                       type="button"
                       disabled={decDisabled}
-                      aria-label="Decrease full bundles returned"
+                      aria-label={t('closing.decreaseFullReturned')}
                       onClick={() =>
                         updateRate(rate.id, (r) => ({
                           ...r,
@@ -311,7 +315,7 @@ export default function ClosingStep({
                     <button
                       type="button"
                       disabled={incDisabled}
-                      aria-label="Increase full bundles returned"
+                      aria-label={t('closing.increaseFullReturned')}
                       onClick={() =>
                         updateRate(rate.id, (r) => ({
                           ...r,
@@ -337,7 +341,7 @@ export default function ClosingStep({
                     data-design-text-token="label-lg"
                     className="font-label text-label-lg text-light-on-surface"
                   >
-                    Chhit Bundles Returned
+                    {t('closing.chhitReturned')}
                   </span>
 
                   {rate.returnedChhits.map((c, cIdx) => {
@@ -352,18 +356,18 @@ export default function ClosingStep({
                             data-design-text-token="label-lg"
                             className="font-label text-label-lg text-light-on-surface"
                           >
-                            Returned Chhit {cIdx + 1}
+                            {t('closing.returnedChhit', { index: cIdx + 1 })}
                           </span>
                           <div className="flex items-center gap-gutter-xs">
                             <span
                               data-design-text-token="label-md"
                               className="font-label text-label-md text-light-primary tabular-nums"
                             >
-                              {cCount} tickets
+                              {t('opening.tickets', { value: cCount })}
                             </span>
                             <button
                               type="button"
-                              aria-label={`Remove Returned Chhit ${cIdx + 1}`}
+                              aria-label={t('closing.removeReturnedChhit', { index: cIdx + 1 })}
                               onClick={() =>
                                 updateRate(rate.id, (r) => ({
                                   ...r,
@@ -385,13 +389,13 @@ export default function ClosingStep({
                               data-design-text-token="label-sm"
                               className="font-label text-label-sm text-light-on-surface-variant"
                             >
-                              First returned no.
+                              {t('closing.firstReturned')}
                             </span>
                             <input
                               type="text"
                               inputMode="numeric"
                               value={c.first === '' ? '' : c.first}
-                              placeholder="Enter no."
+                              placeholder={t('opening.enterNo')}
                               onChange={(e) => {
                                 const raw = e.target.value.replace(/[^\d]/g, '');
                                 const nextVal: number | '' = raw
@@ -416,13 +420,13 @@ export default function ClosingStep({
                               data-design-text-token="label-sm"
                               className="font-label text-label-sm text-light-on-surface-variant"
                             >
-                              Last returned no.
+                              {t('closing.lastReturned')}
                             </span>
                             <input
                               type="text"
                               inputMode="numeric"
                               value={c.last === '' ? '' : c.last}
-                              placeholder="Enter no."
+                              placeholder={t('opening.enterNo')}
                               onChange={(e) => {
                                 const raw = e.target.value.replace(/[^\d]/g, '');
                                 const nextVal: number | '' = raw
@@ -464,7 +468,7 @@ export default function ClosingStep({
                   >
                     <Icon name="add" className="text-[20px]" />
                     <span data-design-text-token="label-lg">
-                      Add Returned Chhit
+                      {t('closing.addReturnedChhit')}
                     </span>
                   </button>
                 </div>
@@ -479,8 +483,10 @@ export default function ClosingStep({
                       data-design-text-token="label-sm"
                       className="font-label text-label-sm"
                     >
-                      Returned tickets ({rc.rawReturned}) exceed issued (
-                      {rc.issued}) — capped at {rc.issued}.
+                      {t('closing.exceeded', {
+                        raw: rc.rawReturned,
+                        issued: rc.issued,
+                      })}
                     </span>
                   </div>
                 )}
@@ -490,7 +496,7 @@ export default function ClosingStep({
                     data-design-text-token="label-md"
                     className="font-label text-label-md text-light-on-surface-variant"
                   >
-                    Rate Total ({rc.sold} × ₹{rate.price})
+                    {t('closing.rateTotal', { sold: rc.sold, price: rate.price })}
                   </span>
                   <span
                     data-design-text-token="mono-lg"
@@ -512,7 +518,7 @@ export default function ClosingStep({
             data-design-text-token="label-md"
             className="font-label text-label-md text-light-on-surface-variant"
           >
-            Grand Total ({summary.totalSold} sold)
+            {t('closing.grandTotal', { sold: summary.totalSold })}
           </span>
           <span
             id="evening-footer-amount"
@@ -531,7 +537,7 @@ export default function ClosingStep({
             data-component-variant="tertiary"
             className="col-span-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-lg"
           >
-            <span data-design-text-token="label-lg">Back</span>
+            <span data-design-text-token="label-lg">{t('common.back')}</span>
           </button>
           <button
             id="btn-submit-closing"
@@ -543,7 +549,7 @@ export default function ClosingStep({
             className="col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container active:scale-[0.99] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
           >
             <Icon name="check_circle" className="text-[20px]" />
-            <span data-design-text-token="label-lg">Submit Closing</span>
+            <span data-design-text-token="label-lg">{t('closing.submit')}</span>
           </button>
         </div>
       </footer>

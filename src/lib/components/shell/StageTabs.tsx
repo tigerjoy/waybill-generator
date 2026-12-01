@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import Icon from '../ui/Icon.tsx';
 
 type StageTabsProps = {
@@ -6,6 +7,7 @@ type StageTabsProps = {
 };
 
 export default function StageTabs({ active, onSelect }: StageTabsProps) {
+  const { t } = useTranslation();
   const isOpening = active === 'opening';
 
   return (
@@ -17,7 +19,7 @@ export default function StageTabs({ active, onSelect }: StageTabsProps) {
     >
       <div
         role="tablist"
-        aria-label="Way Bill Stage"
+        aria-label={t('shell.wayBillStage')}
         className="grid grid-cols-2 p-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant"
       >
         <button
@@ -34,7 +36,7 @@ export default function StageTabs({ active, onSelect }: StageTabsProps) {
           }`}
         >
           <Icon name="confirmation_number" className="text-[18px]" />
-          <span data-design-text-token="label-md">Opening</span>
+          <span data-design-text-token="label-md">{t('shell.opening')}</span>
         </button>
 
         <button
@@ -51,7 +53,7 @@ export default function StageTabs({ active, onSelect }: StageTabsProps) {
           }`}
         >
           <Icon name="receipt_long" className="text-[18px]" />
-          <span data-design-text-token="label-md">Closing</span>
+          <span data-design-text-token="label-md">{t('shell.closing')}</span>
         </button>
       </div>
     </div>
