@@ -19,6 +19,7 @@ export const bn: SameShape<typeof en> = {
     edit: 'সম্পাদনা',
     done: 'সম্পন্ন',
     save: 'সংরক্ষণ করুন',
+    cancel: 'বাতিল করুন',
   },
   step: {
     progress: 'ধাপ {{current}} / {{total}}',
@@ -192,6 +193,10 @@ export const bn: SameShape<typeof en> = {
     shareTitle: 'দৈনিক ওয়েবিল',
     shareText:
       'জয় মা ট্রাভেলস — দৈনিক ওয়েবিল\nবাস: {{bus}}\nমোট বিক্রয়: {{sale}}\nমোট খরচ: {{expenses}}\nহাতে নগদ (মালিক): {{cash}}',
+    confirmResetTitle: 'বর্তমান ওয়েবিল মুছে ফেলবেন?',
+    confirmResetBody:
+      'এটি বর্তমান ওয়েবিলের সংরক্ষিত সমস্ত তথ্য মুছে ফেলবে। আপনার সংরক্ষিত তালিকাগুলো থেকে যাবে। আপনি কি নিশ্চিত?',
+    confirmResetAction: 'হ্যাঁ, মুছে ফেলুন',
   },
   validation: {
     title: 'টিকিটের দাম প্রয়োজন',

@@ -16,6 +16,7 @@ export const en = {
     edit: 'Edit',
     done: 'Done',
     save: 'Save',
+    cancel: 'Cancel',
   },
   step: {
     progress: 'Step {{current}}/{{total}}',
@@ -189,6 +190,10 @@ export const en = {
     shareTitle: 'Daily Way Bill',
     shareText:
       'Joy Maa Travels — Daily Way Bill\nBus: {{bus}}\nTotal Sale: {{sale}}\nTotal Expenses: {{expenses}}\nCash in Hand (Malik): {{cash}}',
+    confirmResetTitle: 'Clear current way bill?',
+    confirmResetBody:
+      'This will remove all saved information for the current way bill. Your saved lists will remain. Are you sure?',
+    confirmResetAction: 'Yes, clear it',
   },
   validation: {
     title: 'Ticket price needed',

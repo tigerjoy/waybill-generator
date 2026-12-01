@@ -10,6 +10,7 @@ import { fmtINR, formatWaybillDateShort } from '../../../format.ts';
 import { useLanguage } from '../../../i18n/useLanguage.ts';
 import type { ExpensesInput, Rate, Step, Trip } from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
+import ConfirmModal from '../../ui/ConfirmModal.tsx';
 import Icon from '../../ui/Icon.tsx';
 
 type FinalWaybillStepProps = {
@@ -17,6 +18,7 @@ type FinalWaybillStepProps = {
   rates: Rate[];
   expenses: ExpensesInput;
   onNavigate: (step: Step) => void;
+  onResetWaybill: () => void;
 };
 
 export default function FinalWaybillStep({
@@ -24,8 +26,10 @@ export default function FinalWaybillStep({
   rates,
   expenses,
   onNavigate,
+  onResetWaybill,
 }: FinalWaybillStepProps) {
   const [copied, setCopied] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const { t } = useTranslation();
   const { language } = useLanguage();
 
@@ -403,7 +407,7 @@ export default function FinalWaybillStep({
 
         <button
           type="button"
-          onClick={() => onNavigate('trip')}
+          onClick={() => setConfirmReset(true)}
           data-component-id="button-primary"
           data-component-type="button"
           data-component-variant="primary"
@@ -413,6 +417,19 @@ export default function FinalWaybillStep({
           <span data-design-text-token="label-md">{t('common.done')}</span>
         </button>
       </footer>
+
+      <ConfirmModal
+        open={confirmReset}
+        title={t('final.confirmResetTitle')}
+        body={t('final.confirmResetBody')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('final.confirmResetAction')}
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() => {
+          setConfirmReset(false);
+          onResetWaybill();
+        }}
+      />
     </>
   );
 }

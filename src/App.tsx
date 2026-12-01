@@ -15,7 +15,11 @@ import FinalWaybillStep from './lib/components/steps/final/FinalWaybillStep.tsx'
 import OpeningStep from './lib/components/steps/opening/OpeningStep.tsx';
 import TripDetailsStep from './lib/components/steps/trip/TripDetailsStep.tsx';
 import ValidationModal from './lib/components/ui/ValidationModal.tsx';
-import { loadWaybill, persistWaybill } from './lib/storage.ts';
+import {
+  createEmptyWaybill,
+  loadWaybill,
+  persistWaybill,
+} from './lib/storage.ts';
 import {
   STEP_KEYS,
   type ExpensesInput,
@@ -180,6 +184,19 @@ export default function App() {
     setSavedRates((prev) => (prev.includes(price) ? prev : [price, ...prev]));
   };
 
+  /** Reset current waybill entries and calculations while keeping saved lists and shares. */
+  const handleResetWaybill = () => {
+    const empty = createEmptyWaybill();
+    setTrip(empty.trip);
+    setRates(empty.rates);
+    setExpenses({
+      ...empty.expenses,
+      driverPct: expenses.driverPct,
+      conductorPct: expenses.conductorPct,
+    });
+    navigate('trip');
+  };
+
   const totalSale = computeClosingSummary(rates).grandTotal;
   const dateDisplay = formatWaybillDate(trip.dateISO, language);
 
@@ -236,6 +253,7 @@ export default function App() {
           rates={rates}
           expenses={expenses}
           onNavigate={navigate}
+          onResetWaybill={handleResetWaybill}
         />
       )}
 
