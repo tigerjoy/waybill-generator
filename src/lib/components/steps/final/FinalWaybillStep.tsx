@@ -44,6 +44,8 @@ export default function FinalWaybillStep({
     [t('final.lateFine'), computedExp.lateFine],
     [t('final.tyreWork'), computedExp.tyreWork],
     [t('final.mobil'), computedExp.mobil],
+    [t('final.bata'), computedExp.bata],
+    [t('final.others'), computedExp.others],
   ];
 
   const handleShare = () => {

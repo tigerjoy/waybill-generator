@@ -92,6 +92,8 @@ export const DEFAULT_EXPENSES: ExpensesInput = {
   lateFine: 0,
   tyreWork: 0,
   mobil: 0,
+  bata: 0,
+  others: 0,
 };
 
 function cloneDefaults<T>(value: T): T {

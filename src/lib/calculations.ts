@@ -138,7 +138,9 @@ export function computeExpenses(
     input.toll +
     input.lateFine +
     input.tyreWork +
-    input.mobil;
+    input.mobil +
+    input.bata +
+    input.others;
   const cashInHand = totalSale - totalExpenses;
 
   return {

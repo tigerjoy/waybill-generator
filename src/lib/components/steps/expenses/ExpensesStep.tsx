@@ -22,6 +22,8 @@ const ROAD_FIELDS: readonly ExpenseRoadKey[] = [
   'lateFine',
   'tyreWork',
   'mobil',
+  'bata',
+  'others',
 ];
 
 type PercentInputProps = {
