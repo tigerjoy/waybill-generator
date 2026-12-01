@@ -42,7 +42,7 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
   const [draft, setDraft] = useState(`${value}%`);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const displayed = focused ? draft : `${value}%`;
+  const displayed = focused ? draft : value === 0 ? '' : `${value}%`;
 
   // Select after the draft (without the '%') has been rendered.
   useEffect(() => {
@@ -55,6 +55,7 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
       type="text"
       inputMode="numeric"
       value={displayed}
+      placeholder="0"
       aria-label={ariaLabel}
       onFocus={() => {
         setFocused(true);

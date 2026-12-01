@@ -39,7 +39,14 @@ const MONTHS = [
   'Dec',
 ] as const;
 
-const FALLBACK_ISO = '2026-11-24';
+/** Today's date in canonical YYYY-MM-DD form, using the device's local date. */
+export function todayISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 /** Parse an ISO date as UTC so the result never shifts with device timezone. */
 function parseISODate(iso: string): Date | null {
@@ -58,7 +65,7 @@ export function formatWaybillDate(
   iso: string,
   language: Language = 'en',
 ): string {
-  const date = parseISODate(iso) ?? parseISODate(FALLBACK_ISO)!;
+  const date = parseISODate(iso) ?? parseISODate(todayISO())!;
 
   if (language === 'bn') {
     return new Intl.DateTimeFormat('bn-BD', {
@@ -78,7 +85,7 @@ export function formatWaybillDateShort(
   iso: string,
   language: Language = 'en',
 ): string {
-  const date = parseISODate(iso) ?? parseISODate(FALLBACK_ISO)!;
+  const date = parseISODate(iso) ?? parseISODate(todayISO())!;
 
   if (language === 'bn') {
     return new Intl.DateTimeFormat('bn-BD', {

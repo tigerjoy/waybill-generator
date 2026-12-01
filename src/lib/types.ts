@@ -38,11 +38,23 @@ export type ChhitReturn = {
 
 export type Rate = {
   id: string;
-  price: number;
+  price: number | '';
   perBundle?: number;
   bundles: Bundle[];
   returnedFullCount: number;
   returnedChhits: ChhitReturn[];
+};
+
+/** A driver name and licence are saved and recalled as one unit. */
+export type SavedDriver = {
+  name: string;
+  license: string;
+};
+
+/** Last-used staff pay percentages, remembered across waybills. */
+export type SavedShares = {
+  driverPct: number;
+  conductorPct: number;
 };
 
 export type RateCalcResult = {

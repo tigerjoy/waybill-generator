@@ -4,6 +4,7 @@ import {
   chhitItemCount,
   computeClosingSummary,
   rateCalc,
+  sortRatesByPrice,
   suggestNextHundred,
 } from '../../../calculations.ts';
 import { fmtINR } from '../../../format.ts';
@@ -27,8 +28,10 @@ export default function ClosingStep({
   onNavigate,
 }: ClosingStepProps) {
   const { t } = useTranslation();
+  // Display order is always cheapest-first; storage order stays newest-first.
+  const visibleRates = sortRatesByPrice(rates);
   const [activeId, setActiveId] = useState<string | null>(
-    rates[1]?.id ?? rates[0]?.id ?? null,
+    visibleRates[0]?.id ?? null,
   );
 
   const summary = computeClosingSummary(rates);
@@ -101,7 +104,7 @@ export default function ClosingStep({
           </header>
 
           <div className="flex flex-col gap-gutter-sm">
-            {rates.map((r) => {
+            {visibleRates.map((r) => {
               const rc = rateCalc(r);
               return (
                 <div key={r.id} className="flex items-center justify-between">
@@ -138,7 +141,7 @@ export default function ClosingStep({
           </div>
         </article>
 
-        {rates.map((rate) => {
+        {visibleRates.map((rate) => {
           const rc = rateCalc(rate);
 
           if (rate.id !== activeId) {
@@ -294,11 +297,10 @@ export default function ClosingStep({
                           returnedFullCount: Math.max(0, rc.retFull - 1),
                         }))
                       }
-                      className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${
-                        decDisabled
+                      className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${decDisabled
                           ? 'text-light-outline cursor-not-allowed'
                           : 'text-light-on-surface hover:bg-light-surface-container'
-                      }`}
+                        }`}
                     >
                       <Icon name="remove" className="text-[20px]" />
                     </button>
@@ -318,11 +320,10 @@ export default function ClosingStep({
                           ),
                         }))
                       }
-                      className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${
-                        incDisabled
+                      className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${incDisabled
                           ? 'text-light-outline cursor-not-allowed'
                           : 'text-light-primary hover:bg-light-surface-container'
-                      }`}
+                        }`}
                     >
                       <Icon name="add" className="text-[20px]" />
                     </button>
@@ -400,10 +401,10 @@ export default function ClosingStep({
                                     (item, idx) =>
                                       idx === cIdx
                                         ? {
-                                            ...item,
-                                            first: nextVal,
-                                            last: suggestNextHundred(nextVal),
-                                          }
+                                          ...item,
+                                          first: nextVal,
+                                          last: suggestNextHundred(nextVal),
+                                        }
                                         : item,
                                   ),
                                 }));

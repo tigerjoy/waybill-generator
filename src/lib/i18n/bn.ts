@@ -195,6 +195,24 @@ export const bn: SameShape<typeof en> = {
     shareText:
       'জয় মা ট্রাভেলস — দৈনিক ওয়েবিল\nবাস: {{bus}}\nমোট বিক্রয়: {{sale}}\nমোট খরচ: {{expenses}}\nহাতে নগদ (মালিক): {{cash}}',
   },
+  validation: {
+    title: 'টিকিটের দাম প্রয়োজন',
+    body: 'এগোবার আগে একটি টিকিট রেট যোগ করে তার দাম লিখুন।',
+    action: 'টিকিট রেটে ফিরে যান',
+  },
+  list: {
+    showSaved: 'সংরক্ষিত মান দেখুন',
+    hint: 'মান লিখুন বা সংরক্ষিত থেকে বেছে নিন।',
+    saved: 'সংরক্ষিত',
+    save: '“{{value}}” সংরক্ষণ করুন',
+    saveDriver: 'এই লাইসেন্সসহ “{{value}}” ড্রাইভার সংরক্ষণ করুন',
+    savedDrivers: 'সংরক্ষিত ড্রাইভার',
+    savedConductors: 'সংরক্ষিত কন্ডাক্টর',
+    savedRates: 'সংরক্ষিত টিকিট রেট',
+    useRate: '₹{{value}} ব্যবহার করুন',
+    saveRate: '₹{{value}} সংরক্ষণ করুন',
+    empty: 'এখনো কিছু সংরক্ষিত নেই',
+  },
   subtitle: {
     full: '{{value}} পূর্ণ',
     chhit: '{{value}} ছিট',

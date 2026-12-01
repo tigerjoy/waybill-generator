@@ -192,6 +192,24 @@ export const en = {
     shareText:
       'Joy Maa Travels — Daily Way Bill\nBus: {{bus}}\nTotal Sale: {{sale}}\nTotal Expenses: {{expenses}}\nCash in Hand (Malik): {{cash}}',
   },
+  validation: {
+    title: 'Ticket price needed',
+    body: 'Add a ticket rate and enter its price before moving on.',
+    action: 'Back to ticket rates',
+  },
+  list: {
+    showSaved: 'Show saved values',
+    hint: 'Type a value or pick from saved ones.',
+    saved: 'Saved',
+    save: 'Save “{{value}}”',
+    saveDriver: 'Save driver “{{value}}” with this licence',
+    savedDrivers: 'Saved drivers',
+    savedConductors: 'Saved conductors',
+    savedRates: 'Saved ticket rates',
+    useRate: 'Use ₹{{value}}',
+    saveRate: 'Save ₹{{value}}',
+    empty: 'Nothing saved yet',
+  },
   subtitle: {
     full: '{{value}} Full',
     chhit: '{{value}} Chhit',
