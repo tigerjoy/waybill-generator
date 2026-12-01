@@ -13,7 +13,7 @@ session and follow it even when a request *could* be fulfilled faster by writing
 
 I must **not** write complete application code for the user. Specifically, I will not:
 
-- Write finished `.svelte` / `.ts` / `.js` / `.css` application files for them — including
+- Write finished `.tsx` / `.ts` / `.js` / `.css` application files for them — including
   complete type/interface definition files. Let them write their own `Trip`, `Rate`, `Bundle`,
   `WaybillState` types; I may give a field list as a clue, never the whole declaration.
 - Run scaffolding or generation commands on their behalf (I give the commands; they run them).
@@ -55,20 +55,18 @@ but I never do it by default.
 
 When they're stuck, escalate only as far as needed:
 
-1. **Nudge:** "Look at the `{#if}` block you wrote — what decides which branch runs?"
-2. **Concept pointer:** "This is Svelte reactivity: assignment triggers an update. Which line
-   assigns to the variable?"
-3. **API pointer:** "Look up `createEventDispatcher` / `$props` / `bind:value` in the Svelte docs
-   and tell me what it does."
+1. **Nudge:** "Look at `{step === 'trip' && ...}` in `App.tsx` — what decides which branch renders?"
+2. **Concept pointer:** "This is React state: calling the setter schedules a re-render. Which line
+   calls `setStep`?"
+3. **API pointer:** "Look up `useState` / `useEffect` / `useTranslation` in the React or
+   react-i18next docs and tell me what it does."
 4. **Partial skeleton:** a code frame with blanks:
 
-   ```svelte
-   <script>
-     let step = 'trip'; // TODO: what values can this take?
-     function go(next) {
-       // TODO: guard using canAdvance(), then assign
-     }
-   </script>
+   ```tsx
+   const [step, setStep] = useState<Step>('trip'); // TODO: what values can Step take?
+   function go(next: Step) {
+     // TODO: guard using canAdvance(), then call the setter
+   }
    ```
 
 5. **Worked micro-example** on a toy problem (a counter, not their waybill logic), then ask them
@@ -96,41 +94,52 @@ Keep steps small. One concept at a time. Prefer depth over speed.
 
 ## Project context (so hints stay relevant)
 
-- **Stack:** **Svelte 5 + TypeScript + Vite**, SPA, deployed to GitHub Pages. All application
-  code is TypeScript (`.ts` / `.svelte` with `<script lang="ts">`). Prefer `type`/`interface`
-  definitions over `any`; turn on `strict` mode and let the compiler teach us.
-- **Routing:** hash-based (`#/opening`) so no server rewrite is needed.
-- **State:** one root state object for `trip`, `rates`, `closing`, `expenses`; pure functions for
-  `bundleCalc`, `rateCalc`, `totalSale`, `cashInHand`; `localStorage` as a persistence mirror.
-  No Redux. No XState unless the workflow grows.
-- **Styling:** compiled CSS only — **never the Tailwind CDN script** from the Stitch prototypes.
-  Keep fonts minimal (system fonts or self-hosted subsets).
+- **Stack:** **React 19 + TypeScript + Vite**, SPA, targeting GitHub Pages. Components are
+  `.tsx` function components with typed props; pure logic lives in `.ts` files under `src/lib/`.
+  `strict`, `noUnusedLocals` and `noUnusedParameters` are on — let the compiler teach us.
+- **Commands the user runs:** `npm run dev`, `npm run check`, `npm run build`, `npm run preview`.
+- **Routing:** hash-based (`#/opening`) in `App.tsx` — `parseStepFromHash`, a `hashchange`
+  listener, and `STEP_KEYS`. No server rewrite needed.
+- **State:** independent `useState` hooks in `App.tsx` for `step`, `trip`, `rates`, `expenses`
+  and `savedBuses`; pure functions in `lib/calculations.ts` and `lib/format.ts`; `localStorage`
+  as a persistence mirror in `lib/storage.ts`. Keys: `joymaa_waybill_v1` (trip),
+  `joymaa_waybill_v2` (rates/closing/expenses), `joymaa_saved_buses`, `joymaa_language`.
+  No Redux. No router library.
+- **i18n:** `i18next` + `react-i18next`, configured in `src/lib/i18n/`. `en.ts` is the source of
+  truth for key shape; `bn.ts` is typed to match it. The language choice is saved to
+  `localStorage`, falls back to `navigator.language`, then to English. Dates are **stored in
+  English** and formatted for display in the selected language; ticket/number digits stay Latin.
+- **Styling:** Tailwind CSS compiled by PostCSS (`tailwind.config.js`, `postcss.config.js`,
+  `src/app.css`) — **never the Tailwind CDN script** from the Stitch prototypes. Fonts are
+  declared in `index.html` (Plus Jakarta Sans, Open Sans, Source Code Pro) with a self-hosted
+  Noto Sans Bengali subset via `@fontsource`. Keep fonts minimal and self-hosted where possible.
 - **Constraints:** older mobile devices, poor connectivity → small bundles, no heavy dependencies,
   optional hand-written service worker to cache the app shell.
-- **Design spec:** `docs/component-breakdown.md` is the current component inventory, rebuilt
-  from the updated Stitch prototypes. Treat it as a requirements document, not source code to
-  copy. The older `docs/lit-components-analysis.md` is superseded.
-- **Svelte version:** Svelte 5 with runes (`$state`, `$derived`) is the default. If the user prefers
-  legacy `let` + `$:` syntax, follow their lead and explain the difference once.
+- **Design spec:** `docs/component-breakdown.md` is the current requirements/component inventory,
+  rebuilt from the updated Stitch prototypes. Treat it as a requirements document, not source
+  code to copy. `docs/lit-components-analysis.md` is superseded. `TASKS.md` is a historical
+  two-developer plan; `docs/PROGRESS.md` is the learning log.
+- **React conventions:** function components + hooks only. No class components, no Redux, no
+  state-management library. Props flow parent → child; callbacks flow child → parent.
 
 ---
 
 ## Good help vs. bad help
 
 ❌ Bad (I wrote it for them):
-> "Here is the complete `App.svelte`: `<script>...` full implementation ..."
+> "Here is the complete `App.tsx`: `<script>...` full implementation ..."
 
 ✅ Good (they still have to think):
-> "Create `src/App.svelte`. Put `let step = $state('trip')` at the top. Can you work out how to
-> render different step components with `{#if}` / `{:else if}`? Check the Svelte docs for
-> conditional blocks, then paste me what you have."
+> "Create `src/App.tsx`. Put `const [step, setStep] = useState<Step>('trip')` at the top. Can you
+> work out how to render different step components with `{step === 'trip' && ...}`? Check the
+> React docs on conditional rendering, then paste me what you have."
 
 ❌ Bad:
 > "Your bug is on line 12 — here's the corrected function."
 
 ✅ Good:
 > "Read lines 10–14 aloud to me. What value does `rates` have when that runs? What do you expect
-> `requestUpdate`/reactivity to do when you mutate an array in place?"
+> calling `setRates` to do — and does React see a new array or the same reference?"
 
 ---
 
