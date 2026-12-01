@@ -1,11 +1,18 @@
 import type { TFunction } from 'i18next';
-import { getChhitBundles, getFullBundles, rateIssued } from '../calculations.ts';
+import {
+  bundleIssued,
+  getChhitBundles,
+  getFullBundles,
+  rateIssued,
+} from '../calculations.ts';
 import type { Rate } from '../types.ts';
 
 /** Composes the collapsed rate subtitle from translated pieces. */
 export function formatRateSubtitle(rate: Rate, t: TFunction): string {
   const fullCount = getFullBundles(rate).length;
-  const chhitCount = getChhitBundles(rate).length;
+  const chhitCount = getChhitBundles(rate).filter(
+    (b) => bundleIssued(b) > 0,
+  ).length;
   const issued = t('subtitle.tickets', { value: rateIssued(rate) });
 
   const parts: string[] = [];
