@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { computeClosingSummary } from './lib/calculations.ts';
+import { computeClosingSummary, hasMissingPrice } from './lib/calculations.ts';
 import { formatWaybillDate } from './lib/format.ts';
 import { useLanguage } from './lib/i18n/useLanguage.ts';
 import AppShell from './lib/components/shell/AppShell.tsx';
@@ -9,17 +9,13 @@ import ExpensesStep from './lib/components/steps/expenses/ExpensesStep.tsx';
 import FinalWaybillStep from './lib/components/steps/final/FinalWaybillStep.tsx';
 import OpeningStep from './lib/components/steps/opening/OpeningStep.tsx';
 import TripDetailsStep from './lib/components/steps/trip/TripDetailsStep.tsx';
-import {
-  loadSavedBuses,
-  loadWaybillState,
-  persistSavedBuses,
-  persistTrip,
-  persistV2,
-} from './lib/storage.ts';
+import ValidationModal from './lib/components/ui/ValidationModal.tsx';
+import { loadWaybill, persistWaybill } from './lib/storage.ts';
 import {
   STEP_KEYS,
   type ExpensesInput,
   type Rate,
+  type SavedDriver,
   type Step,
   type Trip,
 } from './lib/types.ts';
@@ -37,15 +33,35 @@ export default function App() {
   const [step, setStep] = useState<Step>(() =>
     parseStepFromHash(window.location.hash),
   );
-  const [initialState] = useState(() => loadWaybillState());
-  const [trip, setTrip] = useState<Trip>(initialState.trip);
-  const [rates, setRates] = useState<Rate[]>(initialState.rates);
-  const [expenses, setExpenses] = useState<ExpensesInput>(
-    initialState.expenses,
+  const [initial] = useState(loadWaybill);
+  const [trip, setTrip] = useState<Trip>(initial.trip);
+  const [rates, setRates] = useState<Rate[]>(initial.rates);
+  const [expenses, setExpenses] = useState<ExpensesInput>(initial.expenses);
+  const [savedBuses, setSavedBuses] = useState<string[]>(initial.savedBuses);
+  const [savedDrivers, setSavedDrivers] = useState<SavedDriver[]>(
+    initial.savedDrivers,
   );
-  const [savedBuses, setSavedBuses] = useState<string[]>(() =>
-    loadSavedBuses(),
+  const [savedConductors, setSavedConductors] = useState<string[]>(
+    initial.savedConductors,
   );
+  const [savedRates, setSavedRates] = useState<number[]>(initial.savedRates);
+  const [showValidation, setShowValidation] = useState(false);
+
+  /** Every step after opening needs at least one rate with a real price. */
+  const needsPricedRate = useCallback(
+    (target: Step) =>
+      STEP_KEYS.indexOf(target) > STEP_KEYS.indexOf('opening') &&
+      hasMissingPrice(rates),
+    [rates],
+  );
+
+  const blockAndWarn = () => {
+    setStep('opening');
+    setShowValidation(true);
+    if (window.location.hash !== '#/opening') {
+      window.location.hash = '#/opening';
+    }
+  };
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -61,37 +77,87 @@ export default function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      setStep(parseStepFromHash(window.location.hash));
+      const next = parseStepFromHash(window.location.hash);
+      if (needsPricedRate(next)) {
+        blockAndWarn();
+        return;
+      }
+      setStep(next);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [needsPricedRate]);
 
   useEffect(() => {
-    persistTrip(trip);
-  }, [trip]);
+    if (needsPricedRate(step)) blockAndWarn();
+  }, [needsPricedRate, step]);
 
   useEffect(() => {
-    persistV2(rates, expenses);
-  }, [rates, expenses]);
-
-  useEffect(() => {
-    persistSavedBuses(savedBuses);
-  }, [savedBuses]);
+    persistWaybill({
+      trip,
+      rates,
+      expenses,
+      savedBuses,
+      savedDrivers,
+      savedConductors,
+      savedRates,
+      shares: {
+        driverPct: expenses.driverPct,
+        conductorPct: expenses.conductorPct,
+      },
+    });
+  }, [
+    trip,
+    rates,
+    expenses,
+    savedBuses,
+    savedDrivers,
+    savedConductors,
+    savedRates,
+  ]);
 
   const navigate = (nextStep: Step) => {
+    if (needsPricedRate(nextStep)) {
+      setShowValidation(true);
+      return;
+    }
     setStep(nextStep);
     window.scrollTo({ top: 0 });
   };
 
   const handleSaveBus = (newBus: string) => {
-    const normalized = newBus.trim().toUpperCase();
+    const normalized = newBus.trim().toLocaleUpperCase();
     if (!normalized) return;
     setSavedBuses((prev) =>
-      prev.some((b) => b.toUpperCase() === normalized)
+      prev.some((b) => b.toLocaleUpperCase() === normalized)
         ? prev
         : [normalized, ...prev],
     );
+  };
+
+  const handleSaveDriver = (driver: SavedDriver) => {
+    const name = driver.name.trim();
+    if (!name) return;
+    const entry = { name, license: driver.license.trim() };
+    setSavedDrivers((prev) => [
+      entry,
+      ...prev.filter((d) => d.name.toLocaleUpperCase() !== name.toLocaleUpperCase()),
+    ]);
+  };
+
+  const handleSaveConductor = (name: string) => {
+    const normalized = name.trim();
+    if (!normalized) return;
+    setSavedConductors((prev) =>
+      prev.some((n) => n.toLocaleUpperCase() === normalized.toLocaleUpperCase())
+        ? prev
+        : [normalized, ...prev],
+    );
+  };
+
+  const handleSaveRate = (price: number) => {
+    if (!Number.isFinite(price) || price <= 0) return;
+    setSavedRates((prev) => (prev.includes(price) ? prev : [price, ...prev]));
   };
 
   const totalSale = computeClosingSummary(rates).grandTotal;
@@ -104,8 +170,12 @@ export default function App() {
           trip={trip}
           dateDisplay={dateDisplay}
           savedBuses={savedBuses}
+          savedDrivers={savedDrivers}
+          savedConductors={savedConductors}
           onChangeTrip={setTrip}
           onSaveBus={handleSaveBus}
+          onSaveDriver={handleSaveDriver}
+          onSaveConductor={handleSaveConductor}
           onNavigate={navigate}
         />
       )}
@@ -114,7 +184,9 @@ export default function App() {
         <OpeningStep
           dateDisplay={dateDisplay}
           rates={rates}
+          savedRates={savedRates}
           onChangeRates={setRates}
+          onSaveRate={handleSaveRate}
           onNavigate={navigate}
         />
       )}
@@ -145,6 +217,14 @@ export default function App() {
           onNavigate={navigate}
         />
       )}
+
+      <ValidationModal
+        open={showValidation}
+        title={t('validation.title')}
+        body={t('validation.body')}
+        actionLabel={t('validation.action')}
+        onClose={() => setShowValidation(false)}
+      />
     </AppShell>
   );
 }

@@ -34,13 +34,14 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(`${value}%`);
 
-  const displayed = focused ? draft : `${value}%`;
+  const displayed = focused ? draft : value === 0 ? '' : `${value}%`;
 
   return (
     <input
       type="text"
       inputMode="numeric"
       value={displayed}
+      placeholder="0"
       aria-label={ariaLabel}
       onFocus={() => {
         setFocused(true);

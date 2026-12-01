@@ -66,6 +66,25 @@ export function suggestNextHundred(first: number | ''): number | '' {
 }
 
 /**
+ * Display order for closing and the final way bill: cheapest rate first.
+ * An unfilled price goes last so a half-finished rate never leads the list.
+ */
+export function sortRatesByPrice(rates: Rate[]): Rate[] {
+  const priceValue = (price: number | ''): number =>
+    price === '' || !Number.isFinite(price) ? Number.POSITIVE_INFINITY : price;
+
+  return [...rates].sort((a, b) => priceValue(a.price) - priceValue(b.price));
+}
+
+/** True when there is no usable ticket rate to move forward with. */
+export function hasMissingPrice(rates: Rate[]): boolean {
+  return (
+    rates.length === 0 ||
+    rates.some((r) => r.price === '' || !Number.isFinite(r.price))
+  );
+}
+
+/**
  * Compute aggregate closing figures for a single rate.
  */
 export function rateCalc(rate: Rate): RateCalcResult {
