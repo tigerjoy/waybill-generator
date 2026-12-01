@@ -92,6 +92,7 @@ export const en = {
     totalIssued: 'Total tickets issued',
     ticketSummary: 'Ticket summary by rate',
     rateSummaryPill: '₹{{price}} · {{issued}}',
+    duplicateRate: '₹{{price}} rate already exists. Each ticket rate must be unique.',
     save: 'Save Opening',
   },
   closing: {
@@ -195,6 +196,9 @@ export const en = {
   validation: {
     title: 'Ticket price needed',
     body: 'Add a ticket rate and enter its price before moving on.',
+    duplicateTitle: 'Duplicate ticket rate',
+    duplicateBody:
+      'Each ticket rate must be unique. Change or remove the duplicate rate before moving on.',
     action: 'Back to ticket rates',
   },
   list: {
@@ -207,7 +211,6 @@ export const en = {
     savedConductors: 'Saved conductors',
     savedRates: 'Saved ticket rates',
     useRate: 'Use ₹{{value}}',
-    saveRate: 'Save ₹{{value}}',
     empty: 'Nothing saved yet',
   },
   subtitle: {

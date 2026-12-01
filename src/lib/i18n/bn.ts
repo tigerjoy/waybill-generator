@@ -95,6 +95,7 @@ export const bn: SameShape<typeof en> = {
     totalIssued: 'মোট ইস্যু করা টিকিট',
     ticketSummary: 'রেট অনুযায়ী টিকিটের সারাংশ',
     rateSummaryPill: '₹{{price}} · {{issued}}',
+    duplicateRate: '₹{{price}} রেট ইতিমধ্যে রয়েছে। প্রতিটি টিকিট রেট আলাদা হতে হবে।',
     save: 'ওপেনিং সংরক্ষণ',
   },
   closing: {
@@ -198,6 +199,9 @@ export const bn: SameShape<typeof en> = {
   validation: {
     title: 'টিকিটের দাম প্রয়োজন',
     body: 'এগোবার আগে একটি টিকিট রেট যোগ করে তার দাম লিখুন।',
+    duplicateTitle: 'একই টিকিট রেট একাধিকবার দেওয়া হয়েছে',
+    duplicateBody:
+      'প্রতিটি টিকিট রেট আলাদা হতে হবে। এগোবার আগে ডুপ্লিকেট রেট পরিবর্তন বা মুছে ফেলুন।',
     action: 'টিকিট রেটে ফিরে যান',
   },
   list: {
@@ -210,7 +214,6 @@ export const bn: SameShape<typeof en> = {
     savedConductors: 'সংরক্ষিত কন্ডাক্টর',
     savedRates: 'সংরক্ষিত টিকিট রেট',
     useRate: '₹{{value}} ব্যবহার করুন',
-    saveRate: '₹{{value}} সংরক্ষণ করুন',
     empty: 'এখনো কিছু সংরক্ষিত নেই',
   },
   subtitle: {

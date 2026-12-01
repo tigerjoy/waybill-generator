@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { computeClosingSummary, hasMissingPrice } from './lib/calculations.ts';
+import {
+  computeClosingSummary,
+  hasDuplicatePrice,
+  hasMissingPrice,
+} from './lib/calculations.ts';
 import { formatWaybillDate } from './lib/format.ts';
 import { useLanguage } from './lib/i18n/useLanguage.ts';
 import AppShell from './lib/components/shell/AppShell.tsx';
@@ -45,19 +49,26 @@ export default function App() {
     initial.savedConductors,
   );
   const [savedRates, setSavedRates] = useState<number[]>(initial.savedRates);
-  const [showValidation, setShowValidation] = useState(false);
+  const [validationIssue, setValidationIssue] = useState<
+    'missing' | 'duplicate' | null
+  >(null);
 
-  /** Every step after opening needs at least one rate with a real price. */
-  const needsPricedRate = useCallback(
-    (target: Step) =>
-      STEP_KEYS.indexOf(target) > STEP_KEYS.indexOf('opening') &&
-      hasMissingPrice(rates),
+  /** Every step after opening needs non-empty, unique ticket rates. */
+  const getRateIssue = useCallback(
+    (target: Step): 'missing' | 'duplicate' | null => {
+      if (STEP_KEYS.indexOf(target) <= STEP_KEYS.indexOf('opening')) {
+        return null;
+      }
+      if (hasMissingPrice(rates)) return 'missing';
+      if (hasDuplicatePrice(rates)) return 'duplicate';
+      return null;
+    },
     [rates],
   );
 
-  const blockAndWarn = () => {
+  const blockAndWarn = (issue: 'missing' | 'duplicate') => {
     setStep('opening');
-    setShowValidation(true);
+    setValidationIssue(issue);
     if (window.location.hash !== '#/opening') {
       window.location.hash = '#/opening';
     }
@@ -78,19 +89,21 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       const next = parseStepFromHash(window.location.hash);
-      if (needsPricedRate(next)) {
-        blockAndWarn();
+      const issue = getRateIssue(next);
+      if (issue) {
+        blockAndWarn(issue);
         return;
       }
       setStep(next);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [needsPricedRate]);
+  }, [getRateIssue]);
 
   useEffect(() => {
-    if (needsPricedRate(step)) blockAndWarn();
-  }, [needsPricedRate, step]);
+    const issue = getRateIssue(step);
+    if (issue) blockAndWarn(issue);
+  }, [getRateIssue, step]);
 
   useEffect(() => {
     persistWaybill({
@@ -117,8 +130,9 @@ export default function App() {
   ]);
 
   const navigate = (nextStep: Step) => {
-    if (needsPricedRate(nextStep)) {
-      setShowValidation(true);
+    const issue = getRateIssue(nextStep);
+    if (issue) {
+      setValidationIssue(issue);
       return;
     }
     setStep(nextStep);
@@ -219,11 +233,19 @@ export default function App() {
       )}
 
       <ValidationModal
-        open={showValidation}
-        title={t('validation.title')}
-        body={t('validation.body')}
+        open={validationIssue !== null}
+        title={
+          validationIssue === 'duplicate'
+            ? t('validation.duplicateTitle')
+            : t('validation.title')
+        }
+        body={
+          validationIssue === 'duplicate'
+            ? t('validation.duplicateBody')
+            : t('validation.body')
+        }
         actionLabel={t('validation.action')}
-        onClose={() => setShowValidation(false)}
+        onClose={() => setValidationIssue(null)}
       />
     </AppShell>
   );

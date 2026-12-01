@@ -80,8 +80,31 @@ export function sortRatesByPrice(rates: Rate[]): Rate[] {
 export function hasMissingPrice(rates: Rate[]): boolean {
   return (
     rates.length === 0 ||
-    rates.some((r) => r.price === '' || !Number.isFinite(r.price))
+    rates.some(
+      (r) => r.price === '' || !Number.isFinite(r.price) || r.price <= 0,
+    )
   );
+}
+
+/** True when another rate in `rates` already uses `price`. */
+export function isDuplicateRatePrice(
+  rates: Rate[],
+  rateId: string,
+  price: number | '',
+): boolean {
+  if (price === '' || !Number.isFinite(price)) return false;
+  return rates.some((r) => r.id !== rateId && r.price === price);
+}
+
+/** True when any two rates in `rates` share the same numeric price. */
+export function hasDuplicatePrice(rates: Rate[]): boolean {
+  const seen = new Set<number>();
+  for (const r of rates) {
+    if (r.price === '' || !Number.isFinite(r.price)) continue;
+    if (seen.has(r.price)) return true;
+    seen.add(r.price);
+  }
+  return false;
 }
 
 /**
