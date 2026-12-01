@@ -98,7 +98,6 @@ export const en = {
     summary: 'Daily Collection Summary',
     auto: 'Auto',
     priceSold: '₹{{price}} ({{sold}} sold)',
-    grandTotalCollection: 'Grand Total Collection',
     sold: '{{value}} sold',
     collapseRate: 'Collapse ₹{{price}} ticket rate',
     issued: 'Issued',

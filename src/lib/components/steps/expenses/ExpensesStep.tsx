@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   applyStaffPercent,
+  computeClosingSummary,
   computeExpenses,
   rateCalc,
   sortRatesByPrice,
@@ -98,6 +99,7 @@ export default function ExpensesStep({
 }: ExpensesStepProps) {
   const { t } = useTranslation();
   const computed = computeExpenses(totalSale, expenses);
+  const summary = computeClosingSummary(rates);
   const visibleRates = sortRatesByPrice(rates);
 
   const stepTripBy = (delta: number) => {
@@ -246,7 +248,7 @@ export default function ExpensesStep({
                 data-design-text-token="title-md"
                 className="font-title text-title-md text-light-on-surface"
               >
-                {t('closing.grandTotalCollection')}
+                {t('closing.grandTotal', { sold: summary.totalSold })}
               </span>
               <span
                 data-design-text-token="display-lg-mobile"

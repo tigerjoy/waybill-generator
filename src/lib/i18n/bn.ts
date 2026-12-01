@@ -101,7 +101,6 @@ export const bn: SameShape<typeof en> = {
     summary: 'দৈনিক সংগ্রহ সারাংশ',
     auto: 'স্বয়ংক্রিয়',
     priceSold: '₹{{price}} ({{sold}} বিক্রীত)',
-    grandTotalCollection: 'মোট সংগ্রহ',
     sold: '{{value}} বিক্রীত',
     collapseRate: '₹{{price}} টিকিট রেট সংকুচিত করুন',
     issued: 'ইস্যু',

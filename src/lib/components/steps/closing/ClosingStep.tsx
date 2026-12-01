@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   chhitItemCount,
-  computeClosingSummary,
   rateCalc,
   sortRatesByPrice,
   suggestNextHundred,
@@ -33,8 +32,6 @@ export default function ClosingStep({
   const [activeId, setActiveId] = useState<string | null>(
     visibleRates[0]?.id ?? null,
   );
-
-  const summary = computeClosingSummary(rates);
 
   const updateRate = (rateId: string, updater: (r: Rate) => Rate) => {
     onChangeRates(rates.map((r) => (r.id === rateId ? updater(r) : r)));
@@ -440,23 +437,7 @@ export default function ClosingStep({
         })}
       </main>
 
-      <footer className="sticky bottom-0 w-full z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-gutter-md shadow-lg flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-md">
-          <span
-            id="evening-footer-label"
-            data-design-text-token="label-md"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
-            {t('closing.grandTotal', { sold: summary.totalSold })}
-          </span>
-          <span
-            id="evening-footer-amount"
-            data-design-text-token="mono-lg"
-            className="font-mono text-mono-lg text-success tabular-nums"
-          >
-            {fmtINR(summary.grandTotal)}
-          </span>
-        </div>
+      <footer className="sticky bottom-0 w-full z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-gutter-md shadow-lg">
         <div className="grid grid-cols-3 gap-gutter-sm">
           <button
             type="button"
