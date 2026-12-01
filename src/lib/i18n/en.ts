@@ -114,7 +114,7 @@ export const en = {
     firstReturned: 'First returned no.',
     lastReturned: 'Last returned no.',
     addReturnedChhit: 'Add Returned Chhit',
-    exceeded: 'Returned tickets ({{raw}}) exceed issued ({{issued}}) — capped at {{issued}}.',
+    exceeded: 'Returned tickets ({{raw}}) exceed issued ({{issued}}). Reduce returned tickets to continue.',
     rateTotal: 'Rate Total ({{sold}} × ₹{{price}})',
     grandTotal: 'Grand Total ({{sold}} sold)',
     submit: 'Submit Closing',
@@ -196,6 +196,10 @@ export const en = {
     duplicateTitle: 'Duplicate ticket rate',
     duplicateBody:
       'Each ticket rate must be unique. Change or remove the duplicate rate before moving on.',
+    exceededTitle: 'Returned tickets exceed issued',
+    exceededBody:
+      'Returned tickets cannot be greater than issued tickets. Adjust the returned bundles before moving on.',
+    exceededAction: 'Back to closing',
     action: 'Back to ticket rates',
   },
   list: {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   computeClosingSummary,
   hasDuplicatePrice,
+  hasExceededReturns,
   hasMissingPrice,
 } from './lib/calculations.ts';
 import { formatWaybillDate } from './lib/format.ts';
@@ -50,27 +51,32 @@ export default function App() {
   );
   const [savedRates, setSavedRates] = useState<number[]>(initial.savedRates);
   const [validationIssue, setValidationIssue] = useState<
-    'missing' | 'duplicate' | null
+    'missing' | 'duplicate' | 'exceeded' | null
   >(null);
 
-  /** Every step after opening needs non-empty, unique ticket rates. */
+  /** Block advancing past Opening with invalid rates, or past Closing with exceeded returns. */
   const getRateIssue = useCallback(
-    (target: Step): 'missing' | 'duplicate' | null => {
-      if (STEP_KEYS.indexOf(target) <= STEP_KEYS.indexOf('opening')) {
-        return null;
+    (target: Step): 'missing' | 'duplicate' | 'exceeded' | null => {
+      const targetIdx = STEP_KEYS.indexOf(target);
+      if (targetIdx > STEP_KEYS.indexOf('opening')) {
+        if (hasMissingPrice(rates)) return 'missing';
+        if (hasDuplicatePrice(rates)) return 'duplicate';
       }
-      if (hasMissingPrice(rates)) return 'missing';
-      if (hasDuplicatePrice(rates)) return 'duplicate';
+      if (targetIdx > STEP_KEYS.indexOf('closing')) {
+        if (hasExceededReturns(rates)) return 'exceeded';
+      }
       return null;
     },
     [rates],
   );
 
-  const blockAndWarn = (issue: 'missing' | 'duplicate') => {
-    setStep('opening');
+  const blockAndWarn = (issue: 'missing' | 'duplicate' | 'exceeded') => {
+    const fallbackStep: Step = issue === 'exceeded' ? 'closing' : 'opening';
+    const fallbackHash = `#/${fallbackStep}`;
+    setStep(fallbackStep);
     setValidationIssue(issue);
-    if (window.location.hash !== '#/opening') {
-      window.location.hash = '#/opening';
+    if (window.location.hash !== fallbackHash) {
+      window.location.hash = fallbackHash;
     }
   };
 
@@ -238,14 +244,22 @@ export default function App() {
         title={
           validationIssue === 'duplicate'
             ? t('validation.duplicateTitle')
-            : t('validation.title')
+            : validationIssue === 'exceeded'
+              ? t('validation.exceededTitle')
+              : t('validation.title')
         }
         body={
           validationIssue === 'duplicate'
             ? t('validation.duplicateBody')
-            : t('validation.body')
+            : validationIssue === 'exceeded'
+              ? t('validation.exceededBody')
+              : t('validation.body')
         }
-        actionLabel={t('validation.action')}
+        actionLabel={
+          validationIssue === 'exceeded'
+            ? t('validation.exceededAction')
+            : t('validation.action')
+        }
         onClose={() => setValidationIssue(null)}
       />
     </AppShell>

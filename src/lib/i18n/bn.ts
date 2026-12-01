@@ -117,7 +117,7 @@ export const bn: SameShape<typeof en> = {
     firstReturned: 'প্রথম ফেরত নং',
     lastReturned: 'শেষ ফেরত নং',
     addReturnedChhit: 'ফেরত ছিট যোগ করুন',
-    exceeded: 'ফেরত টিকিট ({{raw}}) ইস্যু করা টিকিট ({{issued}}) ছাড়িয়েছে — {{issued}} এ সীমাবদ্ধ করা হয়েছে।',
+    exceeded: 'ফেরত টিকিট ({{raw}}) ইস্যু করা টিকিট ({{issued}}) ছাড়িয়েছে। এগোতে ফেরত টিকিট কমান।',
     rateTotal: 'রেট মোট ({{sold}} × ₹{{price}})',
     grandTotal: 'মোট ({{sold}} বিক্রীত)',
     submit: 'ক্লোজিং জমা দিন',
@@ -199,6 +199,10 @@ export const bn: SameShape<typeof en> = {
     duplicateTitle: 'একই টিকিট রেট একাধিকবার দেওয়া হয়েছে',
     duplicateBody:
       'প্রতিটি টিকিট রেট আলাদা হতে হবে। এগোবার আগে ডুপ্লিকেট রেট পরিবর্তন বা মুছে ফেলুন।',
+    exceededTitle: 'ফেরত টিকিট ইস্যু করা টিকিটের বেশি',
+    exceededBody:
+      'ফেরত টিকিট ইস্যু করা টিকিটের চেয়ে বেশি হতে পারে না। এগোবার আগে ফেরত বান্ডিল সংশোধন করুন।',
+    exceededAction: 'ক্লোজিংয়ে ফিরে যান',
     action: 'টিকিট রেটে ফিরে যান',
   },
   list: {

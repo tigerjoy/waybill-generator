@@ -120,10 +120,10 @@ export function rateCalc(rate: Rate): RateCalcResult {
       : rate.perBundle || 100;
 
   const issued = bundles.reduce((sum, b) => sum + bundleIssued(b), 0);
-  const retFull = Math.max(
-    0,
-    Math.min(fullIssuedCount, rate.returnedFullCount || 0),
-  );
+  const fullBundlesAllowed = issued >= 100 && fullIssuedCount > 0;
+  const retFull = fullBundlesAllowed
+    ? Math.max(0, Math.min(fullIssuedCount, rate.returnedFullCount || 0))
+    : 0;
   const retChhit = (rate.returnedChhits || []).reduce(
     (sum, c) => sum + chhitItemCount(c),
     0,
@@ -144,6 +144,11 @@ export function rateCalc(rate: Rate): RateCalcResult {
     exceeded,
     amount: sold * (rate.price || 0),
   };
+}
+
+/** True when any rate has more returned tickets than issued tickets. */
+export function hasExceededReturns(rates: Rate[]): boolean {
+  return rates.some((r) => rateCalc(r).exceeded);
 }
 
 /**
