@@ -39,6 +39,9 @@ export default function TripDetailsStep({
 
   const driverQuery = trip.driverName.trim().toLocaleUpperCase();
   const conductorQuery = trip.conductorName.trim().toLocaleUpperCase();
+  const isSavedDriver =
+    driverQuery.length > 0 &&
+    savedDrivers.some((d) => d.name.toLocaleUpperCase() === driverQuery);
 
   return (
     <>
@@ -115,15 +118,13 @@ export default function TripDetailsStep({
               value: d.name,
               detail: d.license,
             }))}
-            showSave={
-              driverQuery.length > 0 &&
-              !savedDrivers.some(
-                (d) => d.name.toLocaleUpperCase() === driverQuery,
-              )
-            }
+            showSave={driverQuery.length > 0 && !isSavedDriver}
             onChange={(name) => updateField('driverName', name)}
             onSelect={(option) => {
-              const match = savedDrivers.find((d) => d.name === option.value);
+              const key = option.value.trim().toLocaleUpperCase();
+              const match = savedDrivers.find(
+                (d) => d.name.toLocaleUpperCase() === key,
+              );
               onChangeTrip({
                 ...trip,
                 driverName: option.value,
@@ -155,7 +156,16 @@ export default function TripDetailsStep({
               type="text"
               value={trip.driverLicense}
               placeholder={t('trip.driverLicensePlaceholder')}
-              onChange={(e) => updateField('driverLicense', e.target.value)}
+              onChange={(e) => {
+                const nextLicense = e.target.value;
+                updateField('driverLicense', nextLicense);
+                if (isSavedDriver) {
+                  onSaveDriver({
+                    name: trip.driverName,
+                    license: nextLicense,
+                  });
+                }
+              }}
               className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface uppercase placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
           </label>

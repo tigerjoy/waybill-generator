@@ -41,6 +41,20 @@ export type PersistedWaybill = {
   shares: SavedShares;
 };
 
+export function createRatesFromSaved(savedRates: number[]): Rate[] {
+  const uniqueSorted = [...new Set(savedRates)]
+    .filter((p) => Number.isFinite(p) && p > 0)
+    .sort((a, b) => a - b);
+  const stamp = Date.now();
+  return uniqueSorted.map((price, idx) => ({
+    id: `r${stamp}-${idx}`,
+    price,
+    bundles: [],
+    returnedFullCount: 0,
+    returnedChhits: [],
+  }));
+}
+
 /** Everything on a brand-new device. The only seeded values are today's date
  * and the editable bag-money starting value of 500. */
 export function createEmptyWaybill(): PersistedWaybill {
@@ -68,6 +82,8 @@ export function createEmptyWaybill(): PersistedWaybill {
       lateFine: 0,
       tyreWork: 0,
       mobil: 0,
+      bata: 0,
+      others: 0,
     },
     savedBuses: [],
     savedDrivers: [],
@@ -209,9 +225,14 @@ export function loadWaybill(): PersistedWaybill {
         )
       : [];
 
+    const loadedRates = Array.isArray(raw.rates) ? normalizeRates(raw.rates) : [];
+
     return {
       trip,
-      rates: Array.isArray(raw.rates) ? normalizeRates(raw.rates) : [],
+      rates:
+        loadedRates.length > 0
+          ? loadedRates
+          : createRatesFromSaved(savedRates),
       expenses,
       savedBuses: stringList(raw.savedBuses),
       savedDrivers,

@@ -6,13 +6,15 @@ import {
   getChhitBundles,
   getFullBundles,
   getPerBundle,
+  hasDuplicatePrice,
+  isDuplicateRatePrice,
   rateIssued,
   suggestNextHundred,
 } from '../../../calculations.ts';
 import { parseIntDigits } from '../../../format.ts';
 import type { Bundle, Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
-import StageTabs from '../../shell/StageTabs.tsx';
+import RateSummaryPills from '../../shell/RateSummaryPills.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -81,13 +83,30 @@ export default function OpeningStep({
   const priceInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (editingPriceId) priceInputRef.current?.focus();
+    if (editingPriceId) {
+      priceInputRef.current?.focus();
+      priceInputRef.current?.select();
+    }
   }, [editingPriceId]);
 
   const totalIssued = rates.reduce((sum, r) => sum + rateIssued(r), 0);
+  const hasAnyDuplicate = hasDuplicatePrice(rates);
 
   const updateRate = (rateId: string, updater: (r: Rate) => Rate) => {
     onChangeRates(rates.map((r) => (r.id === rateId ? updater(r) : r)));
+  };
+
+  const handleCollapseRate = (rate: Rate) => {
+    if (
+      typeof rate.price === 'number' &&
+      rate.price > 0 &&
+      !isDuplicateRatePrice(rates, rate.id, rate.price)
+    ) {
+      onSaveRate(rate.price);
+    }
+    setActiveId(null);
+    setEditingPriceId(null);
+    setEditingPerBundleId(null);
   };
 
   const handleAddRate = () => {
@@ -121,18 +140,21 @@ export default function OpeningStep({
           </StatusPill>
         }
       >
-        <DateRow
-          dateDisplay={dateDisplay}
-          trailing={
-            <StatusPill id="morning-header-pill" variant="success">
-              {t('shell.ratesPill', { value: rates.length, total: totalIssued })}
-            </StatusPill>
-          }
-        />
-        <StageTabs
-          active="opening"
-          onSelect={(stage) => {
-            if (stage === 'closing') onNavigate('closing');
+        <DateRow compact dateDisplay={dateDisplay} />
+
+        <RateSummaryPills
+          items={rates.map((rate) => ({
+            id: rate.id,
+            price: rate.price,
+            count: rateIssued(rate),
+            isError: isDuplicateRatePrice(rates, rate.id, rate.price),
+          }))}
+          activeId={activeId}
+          ariaLabel={t('opening.ticketSummary')}
+          onSelect={(id) => {
+            setActiveId(id);
+            setEditingPriceId(null);
+            setEditingPerBundleId(null);
           }}
         />
       </StepHeader>
@@ -158,89 +180,55 @@ export default function OpeningStep({
           const fullCount = fulls.length;
           const perBundle = getPerBundle(rate);
           const fullTotal = fullCount * perBundle;
+          const isDuplicate = isDuplicateRatePrice(rates, rate.id, rate.price);
+          const isEditingPrice =
+            editingPriceId === rate.id || rate.price === '' || isDuplicate;
+          const availableSavedRates = savedRates.filter(
+            (saved) =>
+              !rates.some((other) => other.id !== rate.id && other.price === saved),
+          );
 
           if (rate.id !== activeId) {
             return (
-              <div
+              <button
                 key={rate.id}
-                role="button"
-                tabIndex={0}
+                type="button"
                 aria-expanded={false}
                 onClick={() => {
                   setActiveId(rate.id);
                   setEditingPriceId(null);
                   setEditingPerBundleId(null);
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setActiveId(rate.id);
-                    setEditingPriceId(null);
-                    setEditingPerBundleId(null);
-                  }
-                }}
-                className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer"
+                className={`w-full text-left rounded-md bg-light-surface-container-lowest border px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer ${
+                  isDuplicate ? 'border-light-error' : 'border-light-outline-variant'
+                }`}
               >
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <div className="flex items-center gap-gutter-sm">
-                    <span
-                      data-design-text-token="mono-md"
-                      className="font-mono text-mono-md text-light-primary tabular-nums font-bold"
-                    >
-                      ₹{priceText}
-                    </span>
-                    {chhits.length > 0 && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-primary whitespace-nowrap">
-                        {t('opening.chhitBadge', { value: chhits.length })}
-                      </span>
-                    )}
-                  </div>
+                  <span
+                    data-design-text-token="mono-md"
+                    className={`font-mono text-mono-md tabular-nums font-bold ${
+                      isDuplicate ? 'text-light-error' : 'text-light-primary'
+                    }`}
+                  >
+                    ₹{priceText === '' ? '—' : priceText}
+                  </span>
                   <span
                     data-design-text-token="label-sm"
-                    className="font-label text-label-sm text-light-on-surface-variant truncate tabular-nums"
+                    className={`font-label text-label-sm truncate tabular-nums ${
+                      isDuplicate ? 'text-light-error' : 'text-light-on-surface-variant'
+                    }`}
                   >
-                    {formatRateSubtitle(rate, t)}
+                    {isDuplicate
+                      ? t('opening.duplicateRate', { price: rate.price })
+                      : formatRateSubtitle(rate, t)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-gutter-sm shrink-0">
-                  <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low">
-                    <button
-                      type="button"
-                      aria-label={t('opening.decreaseFullFor', { price: priceText })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateRate(rate.id, (r) =>
-                          setFullBundleCountOnRate(r, fullCount - 1),
-                        );
-                      }}
-                      className="w-9 h-9 inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-container transition-colors"
-                    >
-                      <Icon name="remove" className="text-[18px]" />
-                    </button>
-                    <span className="w-8 text-center font-mono text-mono-md text-light-on-surface tabular-nums">
-                      {fullCount}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t('opening.increaseFullFor', { price: priceText })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateRate(rate.id, (r) =>
-                          setFullBundleCountOnRate(r, fullCount + 1),
-                        );
-                      }}
-                      className="w-9 h-9 inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container transition-colors"
-                    >
-                      <Icon name="add" className="text-[18px]" />
-                    </button>
-                  </div>
-                  <Icon
-                    name="expand_more"
-                    className="text-light-outline text-[20px]"
-                  />
-                </div>
-              </div>
+                <Icon
+                  name="expand_more"
+                  className="text-light-outline text-[20px] shrink-0"
+                />
+              </button>
             );
           }
 
@@ -250,28 +238,71 @@ export default function OpeningStep({
               data-component-id="card-action"
               data-component-type="card"
               data-component-variant="action"
-              className="w-full rounded-md bg-light-surface-container-lowest border border-light-primary p-gutter-xl flex flex-col gap-gutter-lg shadow-sm"
+              className={`w-full rounded-md bg-light-surface-container-lowest border p-gutter-xl flex flex-col gap-gutter-lg shadow-sm ${
+                isDuplicate ? 'border-light-error' : 'border-light-primary'
+              }`}
             >
               <header className="flex items-center justify-between gap-gutter-sm">
                 <div className="flex items-center gap-gutter-sm min-w-0">
-                  <h2
-                    data-design-text-token="title-lg"
-                    className="font-title text-title-lg text-light-on-surface whitespace-nowrap"
-                  >
-                    {t('opening.rateTitle', { price: priceText })}
-                  </h2>
-                  <button
-                    type="button"
-                    aria-label={t('opening.editPrice')}
-                    onClick={() =>
-                      setEditingPriceId((prev) =>
-                        prev === rate.id ? null : rate.id,
-                      )
-                    }
-                    className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary transition-colors"
-                  >
-                    <Icon name="edit" className="text-[16px]" />
-                  </button>
+                  {isEditingPrice ? (
+                    <div className="flex items-center gap-gutter-xs min-w-0">
+                      <span
+                        className={`font-mono text-title-lg font-bold ${
+                          isDuplicate ? 'text-light-error' : 'text-light-primary'
+                        }`}
+                      >
+                        ₹
+                      </span>
+                      <input
+                        ref={priceInputRef}
+                        type="text"
+                        inputMode="numeric"
+                        value={rate.price}
+                        aria-label={t('opening.ticketPriceAria')}
+                        aria-invalid={isDuplicate}
+                        placeholder="0"
+                        onChange={(e) => {
+                          const price = parseOptionalPrice(e.target.value);
+                          updateRate(rate.id, (r) => ({ ...r, price }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur();
+                        }}
+                        onBlur={() => {
+                          if (
+                            typeof rate.price === 'number' &&
+                            rate.price > 0 &&
+                            !isDuplicateRatePrice(rates, rate.id, rate.price)
+                          ) {
+                            onSaveRate(rate.price);
+                            setEditingPriceId(null);
+                          }
+                        }}
+                        className={`w-20 min-h-[38px] px-gutter-sm rounded bg-light-surface-container-lowest border font-mono text-mono-md text-center tabular-nums focus:outline-none focus:ring-2 ${
+                          isDuplicate
+                            ? 'border-light-error text-light-error focus:border-light-error focus:ring-light-error/20'
+                            : 'border-light-outline-variant text-light-on-surface focus:border-light-primary focus:ring-light-primary/20'
+                        }`}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <h2
+                        data-design-text-token="title-lg"
+                        className="font-title text-title-lg text-light-on-surface whitespace-nowrap"
+                      >
+                        {t('opening.rateTitle', { price: priceText })}
+                      </h2>
+                      <button
+                        type="button"
+                        aria-label={t('opening.editPrice')}
+                        onClick={() => setEditingPriceId(rate.id)}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary transition-colors"
+                      >
+                        <Icon name="edit" className="text-[16px]" />
+                      </button>
+                    </>
+                  )}
                   <span
                     data-design-text-token="label-md"
                     className="font-label text-label-md text-on-success-container bg-success-container px-gutter-sm py-gutter-xs rounded-full tabular-nums whitespace-nowrap shrink-0"
@@ -305,11 +336,7 @@ export default function OpeningStep({
                     type="button"
                     aria-expanded={true}
                     aria-label={t('opening.collapseRate', { price: priceText })}
-                    onClick={() => {
-                      setActiveId(null);
-                      setEditingPriceId(null);
-                      setEditingPerBundleId(null);
-                    }}
+                    onClick={() => handleCollapseRate(rate)}
                     className="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
                   >
                     <Icon name="expand_less" className="text-[22px]" />
@@ -318,68 +345,41 @@ export default function OpeningStep({
               </header>
 
               <div className="flex flex-col gap-gutter-lg">
-                {editingPriceId === rate.id && (
-                  <div className="flex flex-col gap-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm">
-                    <div className="flex items-center justify-between gap-gutter-sm">
-                      <span
-                        data-design-text-token="label-md"
-                        className="font-label text-label-md text-light-on-surface-variant"
+                {isDuplicate && (
+                  <div
+                    role="alert"
+                    className="rounded bg-light-error-container border border-light-error/30 px-gutter-md py-gutter-sm flex items-center gap-gutter-sm"
+                  >
+                    <Icon
+                      name="error_outline"
+                      className="text-light-error text-[18px] shrink-0"
+                    />
+                    <span className="font-label text-label-sm text-light-error">
+                      {t('opening.duplicateRate', { price: rate.price })}
+                    </span>
+                  </div>
+                )}
+
+                {isEditingPrice && availableSavedRates.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      {t('list.savedRates')}
+                    </span>
+                    {availableSavedRates.map((saved) => (
+                      <button
+                        key={saved}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          updateRate(rate.id, (r) => ({ ...r, price: saved }));
+                          onSaveRate(saved);
+                          setEditingPriceId(null);
+                        }}
+                        className="px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm"
                       >
-                        {t('opening.ticketPrice')}
-                      </span>
-                      <div className="flex items-center gap-gutter-xs">
-                        <input
-                          ref={priceInputRef}
-                          type="text"
-                          inputMode="numeric"
-                          value={rate.price}
-                          aria-label={t('opening.ticketPriceAria')}
-                          onChange={(e) => {
-                            const price = parseOptionalPrice(e.target.value);
-                            updateRate(rate.id, (r) => ({ ...r, price }));
-                          }}
-                          className="w-20 min-h-[38px] px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-center text-light-on-surface tabular-nums"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setEditingPriceId(null)}
-                          className="min-h-[38px] px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-sm"
-                        >
-                          {t('common.done')}
-                        </button>
-                      </div>
-                    </div>
-
-                    {savedRates.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-gutter-xs border-t border-light-outline-variant pt-gutter-sm">
-                        <span className="font-label text-label-sm text-light-on-surface-variant">
-                          {t('list.savedRates')}
-                        </span>
-                        {savedRates.map((saved) => (
-                          <button
-                            key={saved}
-                            type="button"
-                            onClick={() =>
-                              updateRate(rate.id, (r) => ({ ...r, price: saved }))
-                            }
-                            className="px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary font-label text-label-sm"
-                          >
-                            {t('list.useRate', { value: saved })}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {typeof rate.price === 'number' &&
-                      !savedRates.includes(rate.price) && (
-                        <button
-                          type="button"
-                          onClick={() => onSaveRate(rate.price as number)}
-                          className="min-h-[38px] rounded border border-dashed border-light-outline-variant text-light-primary font-label text-label-sm"
-                        >
-                          {t('list.saveRate', { value: rate.price })}
-                        </button>
-                      )}
+                        {t('list.useRate', { value: saved })}
+                      </button>
+                    ))}
                   </div>
                 )}
 
@@ -555,24 +555,16 @@ export default function OpeningStep({
                                   : '';
                                 updateRate(rate.id, (r) => ({
                                   ...r,
-                                  bundles: r.bundles.map((item, idx) => {
-                                    if (idx !== chhitBundleIdx) return item;
-                                    const shouldAuto =
-                                      nextFirst !== '' &&
-                                      (item.last === '' ||
-                                        item.last === undefined ||
-                                        Boolean(item._autoLast));
-                                    return {
-                                      ...item,
-                                      first: nextFirst,
-                                      last: shouldAuto
-                                        ? suggestNextHundred(nextFirst)
-                                        : item.last,
-                                      _autoLast: shouldAuto
-                                        ? true
-                                        : item._autoLast,
-                                    };
-                                  }),
+                                  bundles: r.bundles.map((item, idx) =>
+                                    idx === chhitBundleIdx
+                                      ? {
+                                          ...item,
+                                          first: nextFirst,
+                                          last: suggestNextHundred(nextFirst),
+                                          _autoLast: true,
+                                        }
+                                      : item,
+                                  ),
                                 }));
                               }}
                               className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
@@ -590,26 +582,9 @@ export default function OpeningStep({
                               type="text"
                               inputMode="numeric"
                               value={b.last === '' ? '' : b.last}
-                              placeholder={t('opening.enterNo')}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/[^\d]/g, '');
-                                const nextLast: number | '' = raw
-                                  ? parseInt(raw, 10)
-                                  : '';
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  bundles: r.bundles.map((item, idx) =>
-                                    idx === chhitBundleIdx
-                                      ? {
-                                          ...item,
-                                          last: nextLast,
-                                          _autoLast: false,
-                                        }
-                                      : item,
-                                  ),
-                                }));
-                              }}
-                              className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
+                              placeholder={t('opening.auto')}
+                              readOnly
+                              className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
                             />
                           </label>
                         </div>
@@ -647,6 +622,22 @@ export default function OpeningStep({
                     </span>
                   </button>
                 </div>
+
+                <div className="pt-gutter-md border-t border-light-outline-variant">
+                  <button
+                    type="button"
+                    disabled={isDuplicate}
+                    onClick={() => handleCollapseRate(rate)}
+                    className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                      isDuplicate
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:bg-light-primary-container'
+                    }`}
+                  >
+                    <Icon name="check" className="text-[20px]" />
+                    <span data-design-text-token="label-lg">{t('common.save')}</span>
+                  </button>
+                </div>
               </div>
             </article>
           );
@@ -654,6 +645,11 @@ export default function OpeningStep({
       </main>
 
       <footer className="sticky bottom-0 w-full z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-gutter-md shadow-lg flex flex-col gap-gutter-sm">
+        {hasAnyDuplicate && (
+          <p role="alert" className="font-label text-label-sm text-light-error">
+            {t('validation.duplicateBody')}
+          </p>
+        )}
         <div className="flex items-center justify-between">
           <span
             data-design-text-token="label-md"
@@ -683,11 +679,16 @@ export default function OpeningStep({
           <button
             id="btn-save-morning"
             type="button"
+            disabled={hasAnyDuplicate}
             onClick={() => onNavigate('closing')}
             data-component-id="button-primary"
             data-component-type="button"
             data-component-variant="primary"
-            className="col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+            className={`col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+              hasAnyDuplicate
+                ? 'opacity-50 cursor-not-allowed'
+                : 'hover:bg-light-primary-container'
+            }`}
           >
             <Icon name="lock" className="text-[20px]" />
             <span data-design-text-token="label-lg">{t('opening.save')}</span>

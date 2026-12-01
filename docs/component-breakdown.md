@@ -108,6 +108,7 @@ type ExpensesInput = {
   driverPct: number; conductorPct: number;
   diesel: number; pujo: number; petty: number; syndicate: number;
   toll: number; lateFine: number; tyreWork: number; mobil: number;
+  bata: number; others: number;
 };
 
 type WaybillState = { trip: Trip; rates: Rate[]; expenses: ExpensesInput };

@@ -77,7 +77,9 @@ export type ExpenseRoadKey =
   | 'toll'
   | 'lateFine'
   | 'tyreWork'
-  | 'mobil';
+  | 'mobil'
+  | 'bata'
+  | 'others';
 
 export type ExpensesInput = {
   tripNo: string;
@@ -91,6 +93,8 @@ export type ExpensesInput = {
   lateFine: number;
   tyreWork: number;
   mobil: number;
+  bata: number;
+  others: number;
 };
 
 export type ExpensesComputed = ExpensesInput & {
