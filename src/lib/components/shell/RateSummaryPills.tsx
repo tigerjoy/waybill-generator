@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type RateSummaryPillItem = {
@@ -13,6 +14,49 @@ type RateSummaryPillsProps = {
   ariaLabel: string;
   onSelect: (id: string) => void;
 };
+
+/**
+ * Tracks expanded rate cards and smoothly scrolls the selected card into view
+ * just below the sticky StepHeader when triggered from a summary pill.
+ */
+export function useRateCardScroll(activeId: string | null) {
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const pendingScrollId = useRef<string | null>(null);
+
+  const scrollToCard = (id: string) => {
+    const el = cardRefs.current[id];
+    if (!el) return;
+    const header = document.querySelector('header.sticky');
+    const offset = header ? header.getBoundingClientRect().bottom + 12 : 12;
+    const top = Math.max(
+      0,
+      el.getBoundingClientRect().top + window.scrollY - offset,
+    );
+    window.scrollTo({ top, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    if (pendingScrollId.current && pendingScrollId.current === activeId) {
+      const id = pendingScrollId.current;
+      pendingScrollId.current = null;
+      scrollToCard(id);
+    }
+  }, [activeId]);
+
+  const requestScrollTo = (id: string) => {
+    if (activeId === id) {
+      scrollToCard(id);
+    } else {
+      pendingScrollId.current = id;
+    }
+  };
+
+  const registerCard = (id: string) => (el: HTMLElement | null) => {
+    cardRefs.current[id] = el;
+  };
+
+  return { registerCard, requestScrollTo };
+}
 
 /** Compact per-rate pill strip shown in the Opening and Closing step headers. */
 export default function RateSummaryPills({

@@ -10,7 +10,9 @@ import {
 import { fmtINR } from '../../../format.ts';
 import type { Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
-import RateSummaryPills from '../../shell/RateSummaryPills.tsx';
+import RateSummaryPills, {
+  useRateCardScroll,
+} from '../../shell/RateSummaryPills.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -44,6 +46,7 @@ export default function ClosingStep({
     visibleRates[0]?.id ?? null,
   );
   const anyExceeded = hasExceededReturns(rates);
+  const { registerCard, requestScrollTo } = useRateCardScroll(activeId);
 
   const updateRate = (rateId: string, updater: (r: Rate) => Rate) => {
     onChangeRates(rates.map((r) => (r.id === rateId ? updater(r) : r)));
@@ -89,7 +92,10 @@ export default function ClosingStep({
           })}
           activeId={activeId}
           ariaLabel={t('closing.ticketSummary')}
-          onSelect={(id) => setActiveId(id)}
+          onSelect={(id) => {
+            setActiveId(id);
+            requestScrollTo(id);
+          }}
         />
       </StepHeader>
 
@@ -173,6 +179,7 @@ export default function ClosingStep({
           return (
             <article
               key={rate.id}
+              ref={registerCard(rate.id)}
               data-component-id="card-action"
               data-component-type="card"
               data-component-variant="action"

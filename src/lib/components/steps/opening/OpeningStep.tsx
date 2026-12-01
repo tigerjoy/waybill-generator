@@ -14,7 +14,9 @@ import {
 import { parseIntDigits } from '../../../format.ts';
 import type { Bundle, Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
-import RateSummaryPills from '../../shell/RateSummaryPills.tsx';
+import RateSummaryPills, {
+  useRateCardScroll,
+} from '../../shell/RateSummaryPills.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -103,6 +105,7 @@ export default function OpeningStep({
 
   const totalIssued = rates.reduce((sum, r) => sum + rateIssued(r), 0);
   const hasAnyDuplicate = hasDuplicatePrice(rates);
+  const { registerCard, requestScrollTo } = useRateCardScroll(activeId);
 
   const updateRate = (rateId: string, updater: (r: Rate) => Rate) => {
     onChangeRates(rates.map((r) => (r.id === rateId ? updater(r) : r)));
@@ -167,6 +170,7 @@ export default function OpeningStep({
             setActiveId(id);
             setEditingPriceId(null);
             setEditingPerBundleId(null);
+            requestScrollTo(id);
           }}
         />
       </StepHeader>
@@ -248,6 +252,7 @@ export default function OpeningStep({
           return (
             <article
               key={rate.id}
+              ref={registerCard(rate.id)}
               data-component-id="card-action"
               data-component-type="card"
               data-component-variant="action"
