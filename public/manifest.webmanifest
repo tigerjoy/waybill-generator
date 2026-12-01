@@ -1,8 +1,8 @@
 {
   "id": "/waybill-generator/",
-  "name": "Joy Maa Travels — Daily Way Bill",
-  "short_name": "Way Bill",
-  "description": "Daily bus ticket and waybill calculator for Joy Maa Travels",
+  "name": "Daily Way Bill",
+  "short_name": "Daily Way Bill",
+  "description": "Daily bus ticket and waybill calculator",
   "start_url": "/waybill-generator/",
   "scope": "/waybill-generator/",
   "display": "standalone",
