@@ -17,6 +17,7 @@ import TripDetailsStep from './lib/components/steps/trip/TripDetailsStep.tsx';
 import ValidationModal from './lib/components/ui/ValidationModal.tsx';
 import {
   createEmptyWaybill,
+  createRatesFromSaved,
   loadWaybill,
   persistWaybill,
 } from './lib/storage.ts';
@@ -188,7 +189,7 @@ export default function App() {
   const handleResetWaybill = () => {
     const empty = createEmptyWaybill();
     setTrip(empty.trip);
-    setRates(empty.rates);
+    setRates(createRatesFromSaved(savedRates));
     setExpenses({
       ...empty.expenses,
       driverPct: expenses.driverPct,
