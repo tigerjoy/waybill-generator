@@ -18,7 +18,7 @@ export const en = {
     save: 'Save',
   },
   step: {
-    progress: 'Step {{current}} of {{total}}',
+    progress: 'Step {{current}}/{{total}}',
     complete: 'Step {{total}} of {{total}} complete',
     progressAria: 'Step {{current}} of {{total}} progress',
     labels: {
