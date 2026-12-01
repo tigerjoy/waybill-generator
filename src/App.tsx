@@ -217,6 +217,7 @@ export default function App() {
       {step === 'expenses' && (
         <ExpensesStep
           totalSale={totalSale}
+          rates={rates}
           expenses={expenses}
           onChangeExpenses={setExpenses}
           onNavigate={navigate}

@@ -86,61 +86,6 @@ export default function ClosingStep({
           </p>
         </div>
 
-        <article
-          id="evening-summary-card"
-          data-component-id="card-elevated"
-          data-component-type="card"
-          data-component-variant="elevated"
-          className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm"
-        >
-          <header className="flex items-center justify-between gap-gutter-sm">
-            <h2
-              data-design-text-token="title-lg"
-              className="font-title text-title-lg text-light-on-surface"
-            >
-              {t('closing.summary')}
-            </h2>
-            <StatusPill variant="success">{t('closing.auto')}</StatusPill>
-          </header>
-
-          <div className="flex flex-col gap-gutter-sm">
-            {visibleRates.map((r) => {
-              const rc = rateCalc(r);
-              return (
-                <div key={r.id} className="flex items-center justify-between">
-                  <span
-                    data-design-text-token="body-md"
-                    className="font-body text-body-md text-light-on-surface-variant"
-                  >
-                    {t('closing.priceSold', { price: r.price, sold: rc.sold })}
-                  </span>
-                  <span
-                    data-design-text-token="mono-md"
-                    className="font-mono text-mono-md text-light-on-surface tabular-nums"
-                  >
-                    {fmtINR(rc.amount)}
-                  </span>
-                </div>
-              );
-            })}
-
-            <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
-              <span
-                data-design-text-token="title-md"
-                className="font-title text-title-md text-light-on-surface"
-              >
-                {t('closing.grandTotalCollection')}
-              </span>
-              <span
-                data-design-text-token="display-lg-mobile"
-                className="font-display text-display-lg-mobile text-success tabular-nums"
-              >
-                {fmtINR(summary.grandTotal)}
-              </span>
-            </div>
-          </div>
-        </article>
-
         {visibleRates.map((rate) => {
           const rc = rateCalc(rate);
 

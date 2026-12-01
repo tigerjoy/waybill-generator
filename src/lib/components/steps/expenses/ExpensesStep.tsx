@@ -1,13 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { applyStaffPercent, computeExpenses } from '../../../calculations.ts';
+import {
+  applyStaffPercent,
+  computeExpenses,
+  rateCalc,
+  sortRatesByPrice,
+} from '../../../calculations.ts';
 import { fmtINR, parseNum } from '../../../format.ts';
-import type { ExpenseRoadKey, ExpensesInput, Step } from '../../../types.ts';
+import type {
+  ExpenseRoadKey,
+  ExpensesInput,
+  Rate,
+  Step,
+} from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
+import StatusPill from '../../ui/StatusPill.tsx';
 
 type ExpensesStepProps = {
   totalSale: number;
+  rates: Rate[];
   expenses: ExpensesInput;
   onChangeExpenses: (next: ExpensesInput) => void;
   onNavigate: (step: Step) => void;
@@ -79,12 +91,14 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
 
 export default function ExpensesStep({
   totalSale,
+  rates,
   expenses,
   onChangeExpenses,
   onNavigate,
 }: ExpensesStepProps) {
   const { t } = useTranslation();
   const computed = computeExpenses(totalSale, expenses);
+  const visibleRates = sortRatesByPrice(rates);
 
   const stepTripBy = (delta: number) => {
     const val = parseFloat(expenses.tripNo) || 0;
@@ -187,6 +201,61 @@ export default function ExpensesStep({
           >
             {t('expenses.tripHint')}
           </span>
+        </article>
+
+        <article
+          id="evening-summary-card"
+          data-component-id="card-elevated"
+          data-component-type="card"
+          data-component-variant="elevated"
+          className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm"
+        >
+          <header className="flex items-center justify-between gap-gutter-sm">
+            <h2
+              data-design-text-token="title-lg"
+              className="font-title text-title-lg text-light-on-surface"
+            >
+              {t('closing.summary')}
+            </h2>
+            <StatusPill variant="success">{t('closing.auto')}</StatusPill>
+          </header>
+
+          <div className="flex flex-col gap-gutter-sm">
+            {visibleRates.map((r) => {
+              const rc = rateCalc(r);
+              return (
+                <div key={r.id} className="flex items-center justify-between">
+                  <span
+                    data-design-text-token="body-md"
+                    className="font-body text-body-md text-light-on-surface-variant"
+                  >
+                    {t('closing.priceSold', { price: r.price, sold: rc.sold })}
+                  </span>
+                  <span
+                    data-design-text-token="mono-md"
+                    className="font-mono text-mono-md text-light-on-surface tabular-nums"
+                  >
+                    {fmtINR(rc.amount)}
+                  </span>
+                </div>
+              );
+            })}
+
+            <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+              <span
+                data-design-text-token="title-md"
+                className="font-title text-title-md text-light-on-surface"
+              >
+                {t('closing.grandTotalCollection')}
+              </span>
+              <span
+                data-design-text-token="display-lg-mobile"
+                className="font-display text-display-lg-mobile text-success tabular-nums"
+              >
+                {fmtINR(totalSale)}
+              </span>
+            </div>
+          </div>
         </article>
 
         <article
