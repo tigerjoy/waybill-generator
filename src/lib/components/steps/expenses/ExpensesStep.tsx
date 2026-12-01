@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { computeExpenses } from '../../../calculations.ts';
+import { applyStaffPercent, computeExpenses } from '../../../calculations.ts';
 import { fmtINR, parseNum } from '../../../format.ts';
 import type { ExpenseRoadKey, ExpensesInput, Step } from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
@@ -26,6 +26,11 @@ const ROAD_FIELDS: readonly ExpenseRoadKey[] = [
   'others',
 ];
 
+/** Keep digits and the decimal point, and drop redundant leading zeros. */
+function normalizePercent(raw: string): string {
+  return raw.replace(/[^\d.]/g, '').replace(/^0+(?=\d)/, '');
+}
+
 type PercentInputProps = {
   value: number;
   ariaLabel: string;
@@ -35,11 +40,18 @@ type PercentInputProps = {
 function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(`${value}%`);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const displayed = focused ? draft : `${value}%`;
 
+  // Select after the draft (without the '%') has been rendered.
+  useEffect(() => {
+    if (focused) inputRef.current?.select();
+  }, [focused]);
+
   return (
     <input
+      ref={inputRef}
       type="text"
       inputMode="numeric"
       value={displayed}
@@ -50,10 +62,14 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
       }}
       onBlur={() => {
         setFocused(false);
+        const cleaned = normalizePercent(draft);
+        setDraft(cleaned);
+        onChange(parseNum(cleaned));
       }}
       onChange={(e) => {
-        setDraft(e.target.value);
-        onChange(parseNum(e.target.value));
+        const cleaned = normalizePercent(e.target.value);
+        setDraft(cleaned);
+        onChange(parseNum(cleaned));
       }}
       className="w-16 min-h-[44px] px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-center text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
     />
@@ -216,7 +232,10 @@ export default function ExpensesStep({
                 value={expenses.driverPct}
                 ariaLabel={t('expenses.driverPayAria')}
                 onChange={(pct) =>
-                  onChangeExpenses({ ...expenses, driverPct: pct })
+                  onChangeExpenses({
+                    ...expenses,
+                    ...applyStaffPercent(expenses, 'driverPct', pct),
+                  })
                 }
               />
               <span
@@ -251,7 +270,10 @@ export default function ExpensesStep({
                 value={expenses.conductorPct}
                 ariaLabel={t('expenses.conductorPayAria')}
                 onChange={(pct) =>
-                  onChangeExpenses({ ...expenses, conductorPct: pct })
+                  onChangeExpenses({
+                    ...expenses,
+                    ...applyStaffPercent(expenses, 'conductorPct', pct),
+                  })
                 }
               />
               <span
@@ -301,6 +323,7 @@ export default function ExpensesStep({
                     inputMode="numeric"
                     value={val === 0 ? '' : String(val)}
                     placeholder="0"
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) =>
                       onChangeExpenses({
                         ...expenses,

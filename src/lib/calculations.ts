@@ -119,6 +119,36 @@ export function computeClosingSummary(rates: Rate[]): ClosingSummary {
   );
 }
 
+type StaffPercentKey = 'driverPct' | 'conductorPct';
+
+function clampPercent(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, n));
+}
+
+/**
+ * Apply an edited staff percentage. If driver + conductor would exceed 100,
+ * reduce the other percentage by just enough to bring the sum back to 100.
+ */
+export function applyStaffPercent(
+  input: ExpensesInput,
+  changed: StaffPercentKey,
+  value: number,
+): Pick<ExpensesInput, StaffPercentKey> {
+  const edited = clampPercent(value);
+  const other: StaffPercentKey =
+    changed === 'driverPct' ? 'conductorPct' : 'driverPct';
+  const otherValue = clampPercent(input[other]);
+  const overflow = edited + otherValue - 100;
+  const adjustedOther =
+    overflow > 0 ? Math.max(0, otherValue - overflow) : otherValue;
+
+  if (changed === 'driverPct') {
+    return { driverPct: edited, conductorPct: adjustedOther };
+  }
+  return { driverPct: adjustedOther, conductorPct: edited };
+}
+
 /**
  * Compute staff pay, total expenses, and cash in hand from total sale and expense inputs.
  */
