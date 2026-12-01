@@ -18,6 +18,7 @@ export const bn: SameShape<typeof en> = {
     back: 'পেছনে',
     edit: 'সম্পাদনা',
     done: 'সম্পন্ন',
+    save: 'সংরক্ষণ করুন',
   },
   step: {
     progress: 'ধাপ {{current}} / {{total}}',

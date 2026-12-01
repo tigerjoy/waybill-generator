@@ -95,6 +95,19 @@ export default function OpeningStep({
     onChangeRates(rates.map((r) => (r.id === rateId ? updater(r) : r)));
   };
 
+  const handleCollapseRate = (rate: Rate) => {
+    if (
+      typeof rate.price === 'number' &&
+      rate.price > 0 &&
+      !isDuplicateRatePrice(rates, rate.id, rate.price)
+    ) {
+      onSaveRate(rate.price);
+    }
+    setActiveId(null);
+    setEditingPriceId(null);
+    setEditingPerBundleId(null);
+  };
+
   const handleAddRate = () => {
     const newId = `r${Date.now()}`;
     const newRate: Rate = {
@@ -400,11 +413,7 @@ export default function OpeningStep({
                     type="button"
                     aria-expanded={true}
                     aria-label={t('opening.collapseRate', { price: priceText })}
-                    onClick={() => {
-                      setActiveId(null);
-                      setEditingPriceId(null);
-                      setEditingPerBundleId(null);
-                    }}
+                    onClick={() => handleCollapseRate(rate)}
                     className="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-primary hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
                   >
                     <Icon name="expand_less" className="text-[22px]" />
@@ -688,6 +697,22 @@ export default function OpeningStep({
                     <span data-design-text-token="label-lg">
                       {t('opening.addChhit')}
                     </span>
+                  </button>
+                </div>
+
+                <div className="pt-gutter-md border-t border-light-outline-variant">
+                  <button
+                    type="button"
+                    disabled={isDuplicate}
+                    onClick={() => handleCollapseRate(rate)}
+                    className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                      isDuplicate
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:bg-light-primary-container'
+                    }`}
+                  >
+                    <Icon name="check" className="text-[20px]" />
+                    <span data-design-text-token="label-lg">{t('common.save')}</span>
                   </button>
                 </div>
               </div>

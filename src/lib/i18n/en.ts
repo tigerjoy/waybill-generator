@@ -15,6 +15,7 @@ export const en = {
     back: 'Back',
     edit: 'Edit',
     done: 'Done',
+    save: 'Save',
   },
   step: {
     progress: 'Step {{current}} of {{total}}',
