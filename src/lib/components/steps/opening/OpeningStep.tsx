@@ -514,24 +514,16 @@ export default function OpeningStep({
                                   : '';
                                 updateRate(rate.id, (r) => ({
                                   ...r,
-                                  bundles: r.bundles.map((item, idx) => {
-                                    if (idx !== chhitBundleIdx) return item;
-                                    const shouldAuto =
-                                      nextFirst !== '' &&
-                                      (item.last === '' ||
-                                        item.last === undefined ||
-                                        Boolean(item._autoLast));
-                                    return {
-                                      ...item,
-                                      first: nextFirst,
-                                      last: shouldAuto
-                                        ? suggestNextHundred(nextFirst)
-                                        : item.last,
-                                      _autoLast: shouldAuto
-                                        ? true
-                                        : item._autoLast,
-                                    };
-                                  }),
+                                  bundles: r.bundles.map((item, idx) =>
+                                    idx === chhitBundleIdx
+                                      ? {
+                                          ...item,
+                                          first: nextFirst,
+                                          last: suggestNextHundred(nextFirst),
+                                          _autoLast: true,
+                                        }
+                                      : item,
+                                  ),
                                 }));
                               }}
                               className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
@@ -549,26 +541,9 @@ export default function OpeningStep({
                               type="text"
                               inputMode="numeric"
                               value={b.last === '' ? '' : b.last}
-                              placeholder={t('opening.enterNo')}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/[^\d]/g, '');
-                                const nextLast: number | '' = raw
-                                  ? parseInt(raw, 10)
-                                  : '';
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  bundles: r.bundles.map((item, idx) =>
-                                    idx === chhitBundleIdx
-                                      ? {
-                                          ...item,
-                                          last: nextLast,
-                                          _autoLast: false,
-                                        }
-                                      : item,
-                                  ),
-                                }));
-                              }}
-                              className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
+                              placeholder={t('opening.auto')}
+                              readOnly
+                              className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
                             />
                           </label>
                         </div>

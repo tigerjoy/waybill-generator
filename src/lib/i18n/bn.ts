@@ -90,6 +90,7 @@ export const bn: SameShape<typeof en> = {
     firstTicket: 'প্রথম টিকিট নং',
     lastTicket: 'শেষ টিকিট নং',
     enterNo: 'নম্বর লিখুন',
+    auto: 'স্বয়ংক্রিয়',
     addChhit: 'ছিট বান্ডিল যোগ করুন',
     totalIssued: 'মোট ইস্যু করা টিকিট',
     save: 'ওপেনিং সংরক্ষণ',

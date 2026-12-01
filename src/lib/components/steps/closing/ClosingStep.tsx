@@ -4,6 +4,7 @@ import {
   chhitItemCount,
   computeClosingSummary,
   rateCalc,
+  suggestNextHundred,
 } from '../../../calculations.ts';
 import { fmtINR } from '../../../format.ts';
 import type { Rate, Step } from '../../../types.ts';
@@ -406,7 +407,11 @@ export default function ClosingStep({
                                   returnedChhits: r.returnedChhits.map(
                                     (item, idx) =>
                                       idx === cIdx
-                                        ? { ...item, first: nextVal }
+                                        ? {
+                                            ...item,
+                                            first: nextVal,
+                                            last: suggestNextHundred(nextVal),
+                                          }
                                         : item,
                                   ),
                                 }));
@@ -426,23 +431,9 @@ export default function ClosingStep({
                               type="text"
                               inputMode="numeric"
                               value={c.last === '' ? '' : c.last}
-                              placeholder={t('opening.enterNo')}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/[^\d]/g, '');
-                                const nextVal: number | '' = raw
-                                  ? parseInt(raw, 10)
-                                  : '';
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  returnedChhits: r.returnedChhits.map(
-                                    (item, idx) =>
-                                      idx === cIdx
-                                        ? { ...item, last: nextVal }
-                                        : item,
-                                  ),
-                                }));
-                              }}
-                              className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                              placeholder={t('closing.auto')}
+                              readOnly
+                              className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
                             />
                           </label>
                         </div>

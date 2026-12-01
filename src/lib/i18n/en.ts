@@ -87,6 +87,7 @@ export const en = {
     firstTicket: 'First ticket no.',
     lastTicket: 'Last ticket no.',
     enterNo: 'Enter no.',
+    auto: 'Auto',
     addChhit: 'Add Chhit Bundle',
     totalIssued: 'Total tickets issued',
     save: 'Save Opening',
