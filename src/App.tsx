@@ -164,10 +164,12 @@ export default function App() {
     const name = driver.name.trim();
     if (!name) return;
     const entry = { name, license: driver.license.trim() };
-    setSavedDrivers((prev) => [
-      entry,
-      ...prev.filter((d) => d.name.toLocaleUpperCase() !== name.toLocaleUpperCase()),
-    ]);
+    const key = name.toLocaleUpperCase();
+    setSavedDrivers((prev) =>
+      prev.some((d) => d.name.toLocaleUpperCase() === key)
+        ? prev.map((d) => (d.name.toLocaleUpperCase() === key ? entry : d))
+        : [entry, ...prev],
+    );
   };
 
   const handleSaveConductor = (name: string) => {
