@@ -159,6 +159,10 @@ export default function ClosingStep({
             rc.retFull >= rc.fullIssuedCount ||
             rc.rawReturned + rc.perBundle > rc.issued;
           const addChhitDisabled = rc.rawReturned >= rc.issued;
+          const chhitRows =
+            rate.returnedChhits.length > 0
+              ? rate.returnedChhits
+              : [{ first: '' as const, last: '' as const }];
 
           return (
             <article
@@ -245,8 +249,160 @@ export default function ClosingStep({
                   </div>
                 </div>
 
+                <div className="flex flex-col gap-gutter-sm">
+                  <span
+                    data-design-text-token="label-lg"
+                    className="font-label text-label-lg text-light-on-surface"
+                  >
+                    {t('closing.chhitReturned')}
+                  </span>
+
+                  {chhitRows.map((c, cIdx) => {
+                    const cCount = chhitItemCount(c);
+                    const canRemove =
+                      chhitRows.length > 1 || c.first !== '' || c.last !== '';
+                    return (
+                      <div
+                        key={cIdx}
+                        className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+                      >
+                        <div className="flex items-center justify-between gap-gutter-sm">
+                          <span
+                            data-design-text-token="label-lg"
+                            className="font-label text-label-lg text-light-on-surface"
+                          >
+                            {t('closing.returnedChhit', { index: cIdx + 1 })}
+                          </span>
+                          <div className="flex items-center gap-gutter-xs">
+                            <span
+                              data-design-text-token="label-md"
+                              className="font-label text-label-md text-light-primary tabular-nums"
+                            >
+                              {t('opening.tickets', { value: cCount })}
+                            </span>
+                            {canRemove && (
+                              <button
+                                type="button"
+                                aria-label={t('closing.removeReturnedChhit', { index: cIdx + 1 })}
+                                onClick={() =>
+                                  updateRate(rate.id, (r) => ({
+                                    ...r,
+                                    returnedChhits:
+                                      r.returnedChhits.length <= 1
+                                        ? []
+                                        : r.returnedChhits.filter(
+                                            (_, idx) => idx !== cIdx,
+                                          ),
+                                  }))
+                                }
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
+                              >
+                                <Icon name="close" className="text-[18px]" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-gutter-md">
+                          <label className="flex flex-col gap-gutter-xs">
+                            <span
+                              data-design-text-token="label-sm"
+                              className="font-label text-label-sm text-light-on-surface-variant"
+                            >
+                              {t('closing.firstReturned')}
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={c.first === '' ? '' : c.first}
+                              aria-invalid={rc.exceeded}
+                              placeholder={t('opening.enterNo')}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/[^\d]/g, '');
+                                const nextVal: number | '' = raw
+                                  ? parseInt(raw, 10)
+                                  : '';
+                                updateRate(rate.id, (r) => {
+                                  const base =
+                                    r.returnedChhits.length > 0
+                                      ? r.returnedChhits
+                                      : [{ first: '' as const, last: '' as const }];
+                                  return {
+                                    ...r,
+                                    returnedChhits: base.map((item, idx) =>
+                                      idx === cIdx
+                                        ? {
+                                            ...item,
+                                            first: nextVal,
+                                            last: suggestNextHundred(nextVal),
+                                          }
+                                        : item,
+                                    ),
+                                  };
+                                });
+                              }}
+                              className={`w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border font-mono text-mono-md tabular-nums placeholder:text-light-outline focus:ring-2 focus:outline-none ${
+                                rc.exceeded
+                                  ? 'border-light-error text-light-error focus:border-light-error focus:ring-light-error/20'
+                                  : 'border-light-outline-variant text-light-on-surface focus:border-light-primary focus:ring-light-primary/20'
+                              }`}
+                            />
+                          </label>
+
+                          <label className="flex flex-col gap-gutter-xs">
+                            <span
+                              data-design-text-token="label-sm"
+                              className="font-label text-label-sm text-light-on-surface-variant"
+                            >
+                              {t('closing.lastReturned')}
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={c.last === '' ? '' : c.last}
+                              placeholder={t('closing.auto')}
+                              readOnly
+                              className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <button
+                    data-component-id="button-with-icon"
+                    data-component-type="button"
+                    data-component-variant="with-icon"
+                    type="button"
+                    disabled={addChhitDisabled}
+                    onClick={() =>
+                      updateRate(rate.id, (r) => {
+                        const base =
+                          r.returnedChhits.length > 0
+                            ? r.returnedChhits
+                            : [{ first: '' as const, last: '' as const }];
+                        return {
+                          ...r,
+                          returnedChhits: [...base, { first: '', last: '' }],
+                        };
+                      })
+                    }
+                    className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors ${
+                      addChhitDisabled
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:bg-light-surface-container'
+                    }`}
+                  >
+                    <Icon name="add" className="text-[20px]" />
+                    <span data-design-text-token="label-lg">
+                      {t('closing.addReturnedChhit')}
+                    </span>
+                  </button>
+                </div>
+
                 {showFullReturned && (
-                  <div className="flex items-center justify-between gap-gutter-sm">
+                  <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
                     <div className="flex flex-col gap-0.5">
                       <span
                         data-design-text-token="label-lg"
@@ -308,149 +464,6 @@ export default function ClosingStep({
                     </div>
                   </div>
                 )}
-
-                <div
-                  className={`flex flex-col gap-gutter-sm ${
-                    showFullReturned
-                      ? 'pt-gutter-sm border-t border-light-outline-variant'
-                      : ''
-                  }`}
-                >
-                  <span
-                    data-design-text-token="label-lg"
-                    className="font-label text-label-lg text-light-on-surface"
-                  >
-                    {t('closing.chhitReturned')}
-                  </span>
-
-                  {rate.returnedChhits.map((c, cIdx) => {
-                    const cCount = chhitItemCount(c);
-                    return (
-                      <div
-                        key={cIdx}
-                        className="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
-                      >
-                        <div className="flex items-center justify-between gap-gutter-sm">
-                          <span
-                            data-design-text-token="label-lg"
-                            className="font-label text-label-lg text-light-on-surface"
-                          >
-                            {t('closing.returnedChhit', { index: cIdx + 1 })}
-                          </span>
-                          <div className="flex items-center gap-gutter-xs">
-                            <span
-                              data-design-text-token="label-md"
-                              className="font-label text-label-md text-light-primary tabular-nums"
-                            >
-                              {t('opening.tickets', { value: cCount })}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={t('closing.removeReturnedChhit', { index: cIdx + 1 })}
-                              onClick={() =>
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  returnedChhits: r.returnedChhits.filter(
-                                    (_, idx) => idx !== cIdx,
-                                  ),
-                                }))
-                              }
-                              className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
-                            >
-                              <Icon name="close" className="text-[18px]" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-gutter-md">
-                          <label className="flex flex-col gap-gutter-xs">
-                            <span
-                              data-design-text-token="label-sm"
-                              className="font-label text-label-sm text-light-on-surface-variant"
-                            >
-                              {t('closing.firstReturned')}
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={c.first === '' ? '' : c.first}
-                              aria-invalid={rc.exceeded}
-                              placeholder={t('opening.enterNo')}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/[^\d]/g, '');
-                                const nextVal: number | '' = raw
-                                  ? parseInt(raw, 10)
-                                  : '';
-                                updateRate(rate.id, (r) => ({
-                                  ...r,
-                                  returnedChhits: r.returnedChhits.map(
-                                    (item, idx) =>
-                                      idx === cIdx
-                                        ? {
-                                          ...item,
-                                          first: nextVal,
-                                          last: suggestNextHundred(nextVal),
-                                        }
-                                        : item,
-                                  ),
-                                }));
-                              }}
-                              className={`w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border font-mono text-mono-md tabular-nums placeholder:text-light-outline focus:ring-2 focus:outline-none ${
-                                rc.exceeded
-                                  ? 'border-light-error text-light-error focus:border-light-error focus:ring-light-error/20'
-                                  : 'border-light-outline-variant text-light-on-surface focus:border-light-primary focus:ring-light-primary/20'
-                              }`}
-                            />
-                          </label>
-
-                          <label className="flex flex-col gap-gutter-xs">
-                            <span
-                              data-design-text-token="label-sm"
-                              className="font-label text-label-sm text-light-on-surface-variant"
-                            >
-                              {t('closing.lastReturned')}
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={c.last === '' ? '' : c.last}
-                              placeholder={t('closing.auto')}
-                              readOnly
-                              className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  <button
-                    data-component-id="button-with-icon"
-                    data-component-type="button"
-                    data-component-variant="with-icon"
-                    type="button"
-                    disabled={addChhitDisabled}
-                    onClick={() =>
-                      updateRate(rate.id, (r) => ({
-                        ...r,
-                        returnedChhits: [
-                          ...r.returnedChhits,
-                          { first: '', last: '' },
-                        ],
-                      }))
-                    }
-                    className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors ${
-                      addChhitDisabled
-                        ? 'opacity-50 cursor-not-allowed'
-                        : 'hover:bg-light-surface-container'
-                    }`}
-                  >
-                    <Icon name="add" className="text-[20px]" />
-                    <span data-design-text-token="label-lg">
-                      {t('closing.addReturnedChhit')}
-                    </span>
-                  </button>
-                </div>
 
                 {rc.exceeded && (
                   <div
