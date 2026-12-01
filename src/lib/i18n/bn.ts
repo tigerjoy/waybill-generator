@@ -67,9 +67,6 @@ export const bn: SameShape<typeof en> = {
   opening: {
     title: 'দৈনিক ওয়েবিল',
     addRate: 'নতুন টিকিট রেট যোগ করুন',
-    chhitBadge: '+{{value}} ছিট',
-    decreaseFullFor: '₹{{price}} এর পূর্ণ বান্ডিল কমান',
-    increaseFullFor: '₹{{price}} এর পূর্ণ বান্ডিল বাড়ান',
     rateTitle: '₹{{price}} রেট',
     editPrice: 'টিকিটের দাম সম্পাদনা',
     issued: '{{value}} ইস্যু',

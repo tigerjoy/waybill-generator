@@ -64,9 +64,6 @@ export const en = {
   opening: {
     title: 'Daily Way Bill',
     addRate: 'Add New Ticket Rate',
-    chhitBadge: '+{{value}} Chhit',
-    decreaseFullFor: 'Decrease full bundles for ₹{{price}}',
-    increaseFullFor: 'Increase full bundles for ₹{{price}}',
     rateTitle: '₹{{price}} Rate',
     editPrice: 'Edit ticket price',
     issued: '{{value}} issued',

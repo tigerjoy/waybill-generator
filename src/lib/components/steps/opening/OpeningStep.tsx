@@ -218,44 +218,28 @@ export default function OpeningStep({
 
           if (rate.id !== activeId) {
             return (
-              <div
+              <button
                 key={rate.id}
-                role="button"
-                tabIndex={0}
+                type="button"
                 aria-expanded={false}
                 onClick={() => {
                   setActiveId(rate.id);
                   setEditingPriceId(null);
                   setEditingPerBundleId(null);
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setActiveId(rate.id);
-                    setEditingPriceId(null);
-                    setEditingPerBundleId(null);
-                  }
-                }}
-                className={`w-full rounded-md bg-light-surface-container-lowest border px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer ${
+                className={`w-full text-left rounded-md bg-light-surface-container-lowest border px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer ${
                   isDuplicate ? 'border-light-error' : 'border-light-outline-variant'
                 }`}
               >
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <div className="flex items-center gap-gutter-sm">
-                    <span
-                      data-design-text-token="mono-md"
-                      className={`font-mono text-mono-md tabular-nums font-bold ${
-                        isDuplicate ? 'text-light-error' : 'text-light-primary'
-                      }`}
-                    >
-                      ₹{priceText}
-                    </span>
-                    {chhits.length > 0 && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-sm text-light-primary whitespace-nowrap">
-                        {t('opening.chhitBadge', { value: chhits.length })}
-                      </span>
-                    )}
-                  </div>
+                  <span
+                    data-design-text-token="mono-md"
+                    className={`font-mono text-mono-md tabular-nums font-bold ${
+                      isDuplicate ? 'text-light-error' : 'text-light-primary'
+                    }`}
+                  >
+                    ₹{priceText === '' ? '—' : priceText}
+                  </span>
                   <span
                     data-design-text-token="label-sm"
                     className={`font-label text-label-sm truncate tabular-nums ${
@@ -268,44 +252,11 @@ export default function OpeningStep({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-gutter-sm shrink-0">
-                  <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low">
-                    <button
-                      type="button"
-                      aria-label={t('opening.decreaseFullFor', { price: priceText })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateRate(rate.id, (r) =>
-                          setFullBundleCountOnRate(r, fullCount - 1),
-                        );
-                      }}
-                      className="w-9 h-9 inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-container transition-colors"
-                    >
-                      <Icon name="remove" className="text-[18px]" />
-                    </button>
-                    <span className="w-8 text-center font-mono text-mono-md text-light-on-surface tabular-nums">
-                      {fullCount}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={t('opening.increaseFullFor', { price: priceText })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        updateRate(rate.id, (r) =>
-                          setFullBundleCountOnRate(r, fullCount + 1),
-                        );
-                      }}
-                      className="w-9 h-9 inline-flex items-center justify-center text-light-primary hover:bg-light-surface-container transition-colors"
-                    >
-                      <Icon name="add" className="text-[18px]" />
-                    </button>
-                  </div>
-                  <Icon
-                    name="expand_more"
-                    className="text-light-outline text-[20px]"
-                  />
-                </div>
-              </div>
+                <Icon
+                  name="expand_more"
+                  className="text-light-outline text-[20px] shrink-0"
+                />
+              </button>
             );
           }
 
