@@ -5,6 +5,7 @@ import Icon from '../ui/Icon.tsx';
 type DateRowProps = {
   dateDisplay: string;
   editable?: boolean;
+  compact?: boolean;
   dateISO?: string;
   onDateChange?: (nextISO: string) => void;
   trailing?: ReactNode;
@@ -13,6 +14,7 @@ type DateRowProps = {
 export default function DateRow({
   dateDisplay,
   editable = false,
+  compact = false,
   dateISO = '',
   onDateChange,
   trailing,
@@ -65,6 +67,18 @@ export default function DateRow({
         {trailing ?? (
           <Icon name="expand_more" className="text-light-outline text-[20px]" />
         )}
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <span className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant tabular-nums">
+          <Icon name="calendar_today" className="text-[14px] text-light-primary" />
+          <span>{dateDisplay}</span>
+        </span>
+        {trailing}
       </div>
     );
   }

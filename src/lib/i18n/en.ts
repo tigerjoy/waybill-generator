@@ -90,6 +90,8 @@ export const en = {
     auto: 'Auto',
     addChhit: 'Add Chhit Bundle',
     totalIssued: 'Total tickets issued',
+    ticketSummary: 'Ticket summary by rate',
+    rateSummaryPill: '₹{{price}} · {{issued}}',
     save: 'Save Opening',
   },
   closing: {

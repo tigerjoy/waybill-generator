@@ -93,6 +93,8 @@ export const bn: SameShape<typeof en> = {
     auto: 'স্বয়ংক্রিয়',
     addChhit: 'ছিট বান্ডিল যোগ করুন',
     totalIssued: 'মোট ইস্যু করা টিকিট',
+    ticketSummary: 'রেট অনুযায়ী টিকিটের সারাংশ',
+    rateSummaryPill: '₹{{price}} · {{issued}}',
     save: 'ওপেনিং সংরক্ষণ',
   },
   closing: {

@@ -9,7 +9,6 @@ import {
 import { fmtINR } from '../../../format.ts';
 import type { Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
-import StageTabs from '../../shell/StageTabs.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -54,6 +53,7 @@ export default function ClosingStep({
         }
       >
         <DateRow
+          compact
           dateDisplay={dateDisplay}
           trailing={
             <StatusPill
@@ -64,18 +64,10 @@ export default function ClosingStep({
             </StatusPill>
           }
         />
-        <StageTabs
-          active="closing"
-          onSelect={(stage) => {
-            if (stage === 'opening') onNavigate('opening');
-          }}
-        />
       </StepHeader>
 
       <main
         id="panel-evening"
-        role="tabpanel"
-        aria-labelledby="tab-evening"
         className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-md pb-8"
       >
         <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex items-start gap-gutter-sm">

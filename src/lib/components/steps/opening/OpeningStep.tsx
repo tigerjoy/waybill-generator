@@ -12,7 +12,6 @@ import {
 import { parseIntDigits } from '../../../format.ts';
 import type { Bundle, Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
-import StageTabs from '../../shell/StageTabs.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -116,6 +115,7 @@ export default function OpeningStep({
         }
       >
         <DateRow
+          compact
           dateDisplay={dateDisplay}
           trailing={
             <StatusPill id="morning-header-pill" variant="success">
@@ -123,12 +123,40 @@ export default function OpeningStep({
             </StatusPill>
           }
         />
-        <StageTabs
-          active="opening"
-          onSelect={(stage) => {
-            if (stage === 'closing') onNavigate('closing');
-          }}
-        />
+
+        {rates.length > 0 && (
+          <div
+            role="group"
+            aria-label={t('opening.ticketSummary')}
+            className="flex flex-wrap items-center gap-gutter-xs"
+          >
+            {rates.map((rate) => {
+              const isSelected = rate.id === activeId;
+              return (
+                <button
+                  key={rate.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setActiveId(rate.id);
+                    setEditingPriceId(null);
+                    setEditingPerBundleId(null);
+                  }}
+                  className={`inline-flex items-center font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full border tabular-nums transition-colors duration-state-change ease-state-change ${
+                    isSelected
+                      ? 'bg-light-primary text-light-on-primary border-light-primary'
+                      : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  {t('opening.rateSummaryPill', {
+                    price: rate.price || 0,
+                    issued: rateIssued(rate),
+                  })}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </StepHeader>
 
       <main className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-md pb-8">
