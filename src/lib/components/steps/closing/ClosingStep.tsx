@@ -22,6 +22,15 @@ type ClosingStepProps = {
   onNavigate: (step: Step) => void;
 };
 
+function getChhitRows(rate: Rate, issued: number) {
+  if (issued > 0) {
+    return rate.returnedChhits.length > 0
+      ? rate.returnedChhits
+      : [{ first: '' as const, last: '' as const }];
+  }
+  return rate.returnedChhits.filter((c) => c.first !== '' || c.last !== '');
+}
+
 export default function ClosingStep({
   dateDisplay,
   rates,
@@ -159,10 +168,7 @@ export default function ClosingStep({
             rc.retFull >= rc.fullIssuedCount ||
             rc.rawReturned + rc.perBundle > rc.issued;
           const addChhitDisabled = rc.rawReturned >= rc.issued;
-          const chhitRows =
-            rate.returnedChhits.length > 0
-              ? rate.returnedChhits
-              : [{ first: '' as const, last: '' as const }];
+          const chhitRows = getChhitRows(rate, rc.issued);
 
           return (
             <article
@@ -285,15 +291,16 @@ export default function ClosingStep({
                                 type="button"
                                 aria-label={t('closing.removeReturnedChhit', { index: cIdx + 1 })}
                                 onClick={() =>
-                                  updateRate(rate.id, (r) => ({
-                                    ...r,
-                                    returnedChhits:
-                                      r.returnedChhits.length <= 1
-                                        ? []
-                                        : r.returnedChhits.filter(
-                                            (_, idx) => idx !== cIdx,
-                                          ),
-                                  }))
+                                  updateRate(rate.id, (r) => {
+                                    const rows = getChhitRows(r, rc.issued);
+                                    return {
+                                      ...r,
+                                      returnedChhits:
+                                        rows.length <= 1
+                                          ? []
+                                          : rows.filter((_, idx) => idx !== cIdx),
+                                    };
+                                  })
                                 }
                                 className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
                               >
@@ -323,13 +330,10 @@ export default function ClosingStep({
                                   ? parseInt(raw, 10)
                                   : '';
                                 updateRate(rate.id, (r) => {
-                                  const base =
-                                    r.returnedChhits.length > 0
-                                      ? r.returnedChhits
-                                      : [{ first: '' as const, last: '' as const }];
+                                  const rows = getChhitRows(r, rc.issued);
                                   return {
                                     ...r,
-                                    returnedChhits: base.map((item, idx) =>
+                                    returnedChhits: rows.map((item, idx) =>
                                       idx === cIdx
                                         ? {
                                             ...item,
@@ -388,10 +392,10 @@ export default function ClosingStep({
                         };
                       })
                     }
-                    className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors ${
+                    className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant font-label text-label-lg transition-colors ${
                       addChhitDisabled
-                        ? 'opacity-50 cursor-not-allowed'
-                        : 'hover:bg-light-surface-container'
+                        ? 'bg-light-surface-container text-light-on-surface-variant opacity-50 cursor-not-allowed'
+                        : 'bg-light-surface-container-low text-light-primary hover:bg-light-surface-container'
                     }`}
                   >
                     <Icon name="add" className="text-[20px]" />
