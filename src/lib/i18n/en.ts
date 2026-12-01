@@ -94,6 +94,7 @@ export const en = {
   },
   closing: {
     title: 'Daily Way Bill',
+    ticketSummary: 'Sold ticket summary by rate',
     info: 'Enter only the bundles returned by the conductor—sold tickets and collection calculate automatically.',
     summary: 'Daily Collection Summary',
     auto: 'Auto',

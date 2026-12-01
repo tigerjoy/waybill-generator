@@ -9,6 +9,7 @@ import {
 import { fmtINR } from '../../../format.ts';
 import type { Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
+import RateSummaryPills from '../../shell/RateSummaryPills.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -63,6 +64,21 @@ export default function ClosingStep({
               {t('shell.openingSaved')}
             </StatusPill>
           }
+        />
+
+        <RateSummaryPills
+          items={visibleRates.map((rate) => {
+            const rc = rateCalc(rate);
+            return {
+              id: rate.id,
+              price: rate.price,
+              count: rc.sold,
+              isError: rc.exceeded,
+            };
+          })}
+          activeId={activeId}
+          ariaLabel={t('closing.ticketSummary')}
+          onSelect={(id) => setActiveId(id)}
         />
       </StepHeader>
 
@@ -431,6 +447,17 @@ export default function ClosingStep({
                     {fmtINR(rc.amount)}
                   </span>
                 </footer>
+
+                <div className="pt-gutter-md border-t border-light-outline-variant">
+                  <button
+                    type="button"
+                    onClick={() => setActiveId(null)}
+                    className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+                  >
+                    <Icon name="check" className="text-[20px]" />
+                    <span data-design-text-token="label-lg">{t('common.save')}</span>
+                  </button>
+                </div>
               </div>
             </article>
           );

@@ -14,6 +14,7 @@ import {
 import { parseIntDigits } from '../../../format.ts';
 import type { Bundle, Rate, Step } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
+import RateSummaryPills from '../../shell/RateSummaryPills.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -141,42 +142,21 @@ export default function OpeningStep({
       >
         <DateRow compact dateDisplay={dateDisplay} />
 
-        {rates.length > 0 && (
-          <div
-            role="group"
-            aria-label={t('opening.ticketSummary')}
-            className="flex flex-wrap items-center gap-gutter-xs"
-          >
-            {rates.map((rate) => {
-              const isSelected = rate.id === activeId;
-              const isDup = isDuplicateRatePrice(rates, rate.id, rate.price);
-              return (
-                <button
-                  key={rate.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    setActiveId(rate.id);
-                    setEditingPriceId(null);
-                    setEditingPerBundleId(null);
-                  }}
-                  className={`inline-flex items-center font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-full border tabular-nums transition-colors duration-state-change ease-state-change ${
-                    isDup
-                      ? 'bg-light-error-container text-light-error border-light-error'
-                      : isSelected
-                        ? 'bg-light-primary text-light-on-primary border-light-primary'
-                        : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
-                  }`}
-                >
-                  {t('opening.rateSummaryPill', {
-                    price: rate.price === '' ? '—' : rate.price,
-                    issued: rateIssued(rate),
-                  })}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <RateSummaryPills
+          items={rates.map((rate) => ({
+            id: rate.id,
+            price: rate.price,
+            count: rateIssued(rate),
+            isError: isDuplicateRatePrice(rates, rate.id, rate.price),
+          }))}
+          activeId={activeId}
+          ariaLabel={t('opening.ticketSummary')}
+          onSelect={(id) => {
+            setActiveId(id);
+            setEditingPriceId(null);
+            setEditingPerBundleId(null);
+          }}
+        />
       </StepHeader>
 
       <main className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-md pb-8">
