@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { computeClosingSummary, hasMissingPrice } from './lib/calculations.ts';
 import { formatWaybillDate } from './lib/format.ts';
 import { useLanguage } from './lib/i18n/useLanguage.ts';
+import { useUiMode } from './lib/uiMode.ts';
 import AppShell from './lib/components/shell/AppShell.tsx';
 import ClosingStep from './lib/components/steps/closing/ClosingStep.tsx';
 import ExpensesStep from './lib/components/steps/expenses/ExpensesStep.tsx';
@@ -30,6 +31,7 @@ function parseStepFromHash(hash: string): Step {
 export default function App() {
   const { t } = useTranslation();
   const { language } = useLanguage();
+  const { uiMode } = useUiMode();
   const [step, setStep] = useState<Step>(() =>
     parseStepFromHash(window.location.hash),
   );
@@ -185,6 +187,7 @@ export default function App() {
           dateDisplay={dateDisplay}
           rates={rates}
           savedRates={savedRates}
+          uiMode={uiMode}
           onChangeRates={setRates}
           onSaveRate={handleSaveRate}
           onNavigate={navigate}
@@ -195,6 +198,7 @@ export default function App() {
         <ClosingStep
           dateDisplay={dateDisplay}
           rates={rates}
+          uiMode={uiMode}
           onChangeRates={setRates}
           onNavigate={navigate}
         />

@@ -17,7 +17,8 @@ import type {
  *   - joymaa_waybill_v1     (old trip)
  *   - joymaa_waybill_v2     (old rates/closing/expenses)
  *   - joymaa_saved_buses    (old sample bus list)
- * We DELIBERATELY KEEP joymaa_language: it is a real user preference, not data.
+ * We DELIBERATELY KEEP joymaa_language and joymaa_ui_mode: they are real user
+ * preferences, not data.
  *
  * Any future bump of STORAGE_VERSION must update this comment with the new
  * version, the exact keys removed, and the exact keys preserved.
@@ -142,6 +143,22 @@ function normalizeRates(rawRates: Rate[]): Rate[] {
       bundles: nextBundles,
       returnedFullCount,
       returnedChhits,
+      issuedInputMode:
+        r.issuedInputMode === 'direct' || r.issuedInputMode === 'bundles'
+          ? r.issuedInputMode
+          : undefined,
+      directIssued:
+        typeof r.directIssued === 'number' || r.directIssued === ''
+          ? r.directIssued
+          : undefined,
+      returnedInputMode:
+        r.returnedInputMode === 'direct' || r.returnedInputMode === 'bundles'
+          ? r.returnedInputMode
+          : undefined,
+      directReturned:
+        typeof r.directReturned === 'number' || r.directReturned === ''
+          ? r.directReturned
+          : undefined,
     };
   });
 }

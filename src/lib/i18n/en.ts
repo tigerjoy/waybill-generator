@@ -15,6 +15,8 @@ export const en = {
     back: 'Back',
     edit: 'Edit',
     done: 'Done',
+    save: 'Save',
+    cancel: 'Cancel',
   },
   step: {
     progress: 'Step {{current}} of {{total}}',
@@ -90,6 +92,19 @@ export const en = {
     addChhit: 'Add Chhit Bundle',
     totalIssued: 'Total tickets issued',
     save: 'Save Opening',
+    inputModeLabel: 'Entry mode',
+    modeBundles: 'Bundles',
+    modeDirect: 'Direct Count',
+    directIssuedLabel: 'No. of Tickets Issued',
+    directIssuedHint:
+      'Enter the total issued tickets directly without using the bundle helper.',
+    tabularRateHeader: 'Rate',
+    tabularIssuedHeader: 'No. of Tickets Issued',
+    addRow: 'Add Rate Row',
+    enterRateFirst: 'Enter a ticket rate first.',
+    tapToEnter: 'Tap',
+    issuedModalTitle: '₹{{price}} — Tickets Issued',
+    deleteRow: 'Clear row',
   },
   closing: {
     title: 'Daily Way Bill',
@@ -117,6 +132,13 @@ export const en = {
     rateTotal: 'Rate Total ({{sold}} × ₹{{price}})',
     grandTotal: 'Grand Total ({{sold}} sold)',
     submit: 'Submit Closing',
+    directReturnedLabel: 'No. of Tickets Returned',
+    directReturnedHint:
+      'Enter the total returned tickets directly without using the bundle helper.',
+    tabularRateHeader: 'Rate',
+    tabularIssuedHeader: 'Tickets Issued',
+    tabularReturnedHeader: 'Tickets Returned',
+    returnedModalTitle: '₹{{price}} — Tickets Returned',
   },
   expenses: {
     title: 'Daily Expenses',

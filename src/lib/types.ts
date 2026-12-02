@@ -36,6 +36,8 @@ export type ChhitReturn = {
   last: number | '';
 };
 
+export type TicketInputMode = 'bundles' | 'direct';
+
 export type Rate = {
   id: string;
   price: number | '';
@@ -43,6 +45,10 @@ export type Rate = {
   bundles: Bundle[];
   returnedFullCount: number;
   returnedChhits: ChhitReturn[];
+  issuedInputMode?: TicketInputMode;
+  directIssued?: number | '';
+  returnedInputMode?: TicketInputMode;
+  directReturned?: number | '';
 };
 
 /** A driver name and licence are saved and recalled as one unit. */

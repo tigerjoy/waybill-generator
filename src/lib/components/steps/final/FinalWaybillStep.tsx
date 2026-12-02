@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   computeClosingSummary,
   computeExpenses,
+  isEmptyRate,
   rateCalc,
   sortRatesByPrice,
 } from '../../../calculations.ts';
@@ -29,8 +30,8 @@ export default function FinalWaybillStep({
   const { t } = useTranslation();
   const { language } = useLanguage();
 
-  const summary = computeClosingSummary(rates);
-  const visibleRates = sortRatesByPrice(rates);
+  const visibleRates = sortRatesByPrice(rates.filter((r) => !isEmptyRate(r)));
+  const summary = computeClosingSummary(visibleRates);
   const computedExp = computeExpenses(summary.grandTotal, expenses);
   const shortDate = formatWaybillDateShort(trip.dateISO, language);
   const bagMoneyValue = parseFloat(trip.bagMoney) || 0;

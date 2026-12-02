@@ -18,6 +18,8 @@ export const bn: SameShape<typeof en> = {
     back: 'পেছনে',
     edit: 'সম্পাদনা',
     done: 'সম্পন্ন',
+    save: 'সংরক্ষণ',
+    cancel: 'বাতিল',
   },
   step: {
     progress: 'ধাপ {{current}} / {{total}}',
@@ -93,6 +95,19 @@ export const bn: SameShape<typeof en> = {
     addChhit: 'ছিট বান্ডিল যোগ করুন',
     totalIssued: 'মোট ইস্যু করা টিকিট',
     save: 'ওপেনিং সংরক্ষণ',
+    inputModeLabel: 'এন্ট্রি পদ্ধতি',
+    modeBundles: 'বান্ডিল',
+    modeDirect: 'সরাসরি সংখ্যা',
+    directIssuedLabel: 'ইস্যু করা টিকিট সংখ্যা',
+    directIssuedHint:
+      'বান্ডিল হিসাব না করে সরাসরি মোট ইস্যু করা টিকিটের সংখ্যা লিখুন।',
+    tabularRateHeader: 'রেট',
+    tabularIssuedHeader: 'ইস্যু করা টিকিট',
+    addRow: 'নতুন রেট সারি যোগ করুন',
+    enterRateFirst: 'প্রথমে টিকিটের রেট লিখুন।',
+    tapToEnter: 'ট্যাপ করুন',
+    issuedModalTitle: '₹{{price}} — ইস্যু করা টিকিট',
+    deleteRow: 'সারি মুছুন',
   },
   closing: {
     title: 'দৈনিক ওয়েবিল',
@@ -120,6 +135,13 @@ export const bn: SameShape<typeof en> = {
     rateTotal: 'রেট মোট ({{sold}} × ₹{{price}})',
     grandTotal: 'মোট ({{sold}} বিক্রীত)',
     submit: 'ক্লোজিং জমা দিন',
+    directReturnedLabel: 'ফেরত টিকিট সংখ্যা',
+    directReturnedHint:
+      'বান্ডিল হিসাব না করে সরাসরি মোট ফেরত টিকিটের সংখ্যা লিখুন।',
+    tabularRateHeader: 'রেট',
+    tabularIssuedHeader: 'ইস্যু টিকিট',
+    tabularReturnedHeader: 'ফেরত টিকিট',
+    returnedModalTitle: '₹{{price}} — ফেরত টিকিট',
   },
   expenses: {
     title: 'দৈনিক খরচ',
