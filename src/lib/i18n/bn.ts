@@ -44,7 +44,6 @@ export const bn: SameShape<typeof en> = {
     confirmDeleteBody:
       'এই অসম্পূর্ণ খসড়াটি স্থায়ীভাবে মুছে যাবে। আপনার সংরক্ষিত বাস, কর্মী এবং রেট থেকে যাবে।',
     confirmDeleteAction: 'খসড়া মুছুন',
-    pressBackToExit: 'বের হতে আবার ব্যাক চাপুন',
   },
   draft: {
     leaveTitle: 'খালি ওয়েবিল খসড়া',

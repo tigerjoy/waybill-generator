@@ -1,4 +1,3 @@
-import { useBackHandler } from '../../useBackHandler.ts';
 import Icon from './Icon.tsx';
 
 type ConfirmModalProps = {
@@ -21,8 +20,6 @@ export default function ConfirmModal({
   onCancel,
   onConfirm,
 }: ConfirmModalProps) {
-  useBackHandler(open, onCancel);
-
   if (!open) return null;
 
   return (
