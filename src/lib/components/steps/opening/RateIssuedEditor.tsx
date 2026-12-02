@@ -9,7 +9,7 @@ import {
   suggestNextHundred,
 } from '../../../calculations.ts';
 import { parseIntDigits, parseOptionalDigits } from '../../../format.ts';
-import type { Rate } from '../../../types.ts';
+import type { Bundle, Rate } from '../../../types.ts';
 import Icon from '../../ui/Icon.tsx';
 import TicketModeToggle from '../../ui/TicketModeToggle.tsx';
 
@@ -18,6 +18,18 @@ type RateIssuedEditorProps = {
   onChange: (updater: (r: Rate) => Rate) => void;
   autoFocusDirect?: boolean;
 };
+
+function emptyChhitBundle(): Bundle {
+  return {
+    mode: 'chhit',
+    qty: 1,
+    perBundle: 0,
+    first: '',
+    last: '',
+    _autoLast: true,
+    firstReturned: 'all_sold',
+  };
+}
 
 /**
  * Shared editor for issued tickets on a rate: supports either Full + Chhit
@@ -34,6 +46,7 @@ export default function RateIssuedEditor({
   const mode = rate.issuedInputMode ?? 'bundles';
   const fulls = getFullBundles(rate);
   const chhits = getChhitBundles(rate);
+  const chhitRows = chhits.length > 0 ? chhits : [emptyChhitBundle()];
   const fullCount = fulls.length;
   const perBundle = getPerBundle(rate);
   const fullTotal = fullCount * perBundle;
@@ -60,7 +73,11 @@ export default function RateIssuedEditor({
               type="text"
               inputMode="numeric"
               autoFocus={autoFocusDirect}
-              value={rate.directIssued === '' || rate.directIssued === undefined ? '' : rate.directIssued}
+              value={
+                rate.directIssued === '' || rate.directIssued === undefined
+                  ? ''
+                  : rate.directIssued
+              }
               placeholder={t('opening.enterNo')}
               onChange={(e) => {
                 const nextVal = parseOptionalDigits(e.target.value);
@@ -185,9 +202,11 @@ export default function RateIssuedEditor({
               {t('opening.chhitBundles')}
             </span>
 
-            {chhits.map((b, cIdx) => {
+            {chhitRows.map((b, cIdx) => {
               const cCount = bundleIssued(b);
               const chhitBundleIdx = rate.bundles.indexOf(b);
+              const canRemove =
+                chhits.length > 1 || b.first !== '' || b.last !== '';
 
               return (
                 <div
@@ -208,21 +227,24 @@ export default function RateIssuedEditor({
                       >
                         {t('opening.tickets', { value: cCount })}
                       </span>
-                      <button
-                        type="button"
-                        aria-label={t('opening.removeChhit', { index: cIdx + 1 })}
-                        onClick={() => {
-                          onChange((r) => ({
-                            ...r,
-                            bundles: r.bundles.filter(
-                              (_, idx) => idx !== chhitBundleIdx,
-                            ),
-                          }));
-                        }}
-                        className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
-                      >
-                        <Icon name="close" className="text-[18px]" />
-                      </button>
+                      {canRemove && (
+                        <button
+                          type="button"
+                          aria-label={t('opening.removeChhit', { index: cIdx + 1 })}
+                          onClick={() => {
+                            if (chhitBundleIdx === -1) return;
+                            onChange((r) => ({
+                              ...r,
+                              bundles: r.bundles.filter(
+                                (_, idx) => idx !== chhitBundleIdx,
+                              ),
+                            }));
+                          }}
+                          className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
+                        >
+                          <Icon name="close" className="text-[18px]" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -241,25 +263,35 @@ export default function RateIssuedEditor({
                         placeholder={t('opening.enterNo')}
                         onChange={(e) => {
                           const nextFirst = parseOptionalDigits(e.target.value);
-                          onChange((r) => ({
-                            ...r,
-                            bundles: r.bundles.map((item, idx) => {
-                              if (idx !== chhitBundleIdx) return item;
-                              const shouldAuto =
-                                nextFirst !== '' &&
-                                (item.last === '' ||
-                                  item.last === undefined ||
-                                  Boolean(item._autoLast));
+                          onChange((r) => {
+                            if (chhitBundleIdx === -1) {
                               return {
-                                ...item,
-                                first: nextFirst,
-                                last: shouldAuto
-                                  ? suggestNextHundred(nextFirst)
-                                  : item.last,
-                                _autoLast: shouldAuto ? true : item._autoLast,
+                                ...r,
+                                bundles: [
+                                  ...r.bundles,
+                                  {
+                                    ...emptyChhitBundle(),
+                                    first: nextFirst,
+                                    last: suggestNextHundred(nextFirst),
+                                    _autoLast: true,
+                                  },
+                                ],
                               };
-                            }),
-                          }));
+                            }
+                            return {
+                              ...r,
+                              bundles: r.bundles.map((item, idx) =>
+                                idx === chhitBundleIdx
+                                  ? {
+                                      ...item,
+                                      first: nextFirst,
+                                      last: suggestNextHundred(nextFirst),
+                                      _autoLast: true,
+                                    }
+                                  : item,
+                              ),
+                            };
+                          });
                         }}
                         className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
                       />
@@ -276,23 +308,9 @@ export default function RateIssuedEditor({
                         type="text"
                         inputMode="numeric"
                         value={b.last === '' ? '' : b.last}
-                        placeholder={t('opening.enterNo')}
-                        onChange={(e) => {
-                          const nextLast = parseOptionalDigits(e.target.value);
-                          onChange((r) => ({
-                            ...r,
-                            bundles: r.bundles.map((item, idx) =>
-                              idx === chhitBundleIdx
-                                ? {
-                                    ...item,
-                                    last: nextLast,
-                                    _autoLast: false,
-                                  }
-                                : item,
-                            ),
-                          }));
-                        }}
-                        className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline"
+                        placeholder={t('opening.auto')}
+                        readOnly
+                        className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
                       />
                     </label>
                   </div>
@@ -308,18 +326,10 @@ export default function RateIssuedEditor({
               onClick={() => {
                 onChange((r) => ({
                   ...r,
-                  bundles: [
-                    ...r.bundles,
-                    {
-                      mode: 'chhit',
-                      qty: 1,
-                      perBundle: 0,
-                      first: '',
-                      last: '',
-                      _autoLast: true,
-                      firstReturned: 'all_sold',
-                    },
-                  ],
+                  bundles:
+                    getChhitBundles(r).length === 0
+                      ? [...r.bundles, emptyChhitBundle(), emptyChhitBundle()]
+                      : [...r.bundles, emptyChhitBundle()],
                 }));
               }}
               className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors"

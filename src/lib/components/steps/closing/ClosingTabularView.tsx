@@ -205,7 +205,7 @@ export default function ClosingTabularView({
               data-design-text-token="title-md"
               className="font-title text-title-md text-light-on-surface"
             >
-              {t('closing.grandTotalCollection')}
+              {t('closing.grandTotal', { sold: summary.totalSold })}
             </span>
             <span
               data-design-text-token="display-lg-mobile"

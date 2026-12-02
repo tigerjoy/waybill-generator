@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isEmptyRate, rateIssued, sortRatesByPrice } from '../../../calculations.ts';
+import {
+  isDuplicateRatePrice,
+  isEmptyRate,
+  rateIssued,
+  sortRatesByPrice,
+} from '../../../calculations.ts';
 import type { Rate } from '../../../types.ts';
 import Icon from '../../ui/Icon.tsx';
 import TicketEntryModal from '../../ui/TicketEntryModal.tsx';
@@ -276,6 +281,9 @@ export default function OpeningTabularView({
                 rate !== undefined &&
                 rate.price !== '' &&
                 Number.isFinite(rate.price);
+              const isDuplicate =
+                rate !== undefined &&
+                isDuplicateRatePrice(rates, rate.id, rate.price);
               const issuedCount = rate ? rateIssued(rate) : 0;
 
               return (
@@ -285,7 +293,11 @@ export default function OpeningTabularView({
                 >
                   <td
                     className={`border-r border-light-secondary/60 p-0 align-middle ${
-                      isShaking ? 'animate-wb-shake bg-light-error-container/50' : ''
+                      isShaking
+                        ? 'animate-wb-shake bg-light-error-container/50'
+                        : isDuplicate
+                          ? 'bg-light-error-container/40'
+                          : ''
                     }`}
                   >
                     <input
@@ -295,6 +307,7 @@ export default function OpeningTabularView({
                       type="text"
                       inputMode="decimal"
                       aria-label={`${t('opening.tabularRateHeader')} ${idx + 1}`}
+                      aria-invalid={isDuplicate}
                       value={
                         isEditing
                           ? draftPrice
@@ -322,7 +335,7 @@ export default function OpeningTabularView({
                         }
                       }}
                       className={`w-full h-11 px-gutter-sm bg-transparent border-0 text-center font-mono text-mono-md font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-inset ${
-                        isShaking
+                        isShaking || isDuplicate
                           ? 'text-light-error focus:ring-light-error'
                           : 'text-light-secondary focus:ring-light-primary/40 focus:bg-light-surface-container-low/50'
                       }`}

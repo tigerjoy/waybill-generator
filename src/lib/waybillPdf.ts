@@ -1,6 +1,7 @@
 import {
   computeClosingSummary,
   computeExpenses,
+  isEmptyRate,
   rateCalc,
   sortRatesByPrice,
 } from './calculations.ts';
@@ -201,8 +202,8 @@ export function buildWaybillPdf({
   rates,
   expenses,
 }: WaybillPdfInput): Uint8Array<ArrayBuffer> {
-  const summary = computeClosingSummary(rates);
-  const visibleRates = sortRatesByPrice(rates);
+  const visibleRates = sortRatesByPrice(rates.filter((r) => !isEmptyRate(r)));
+  const summary = computeClosingSummary(visibleRates);
   const exp = computeExpenses(summary.grandTotal, expenses);
   const dateLabel = formatWaybillDateShort(trip.dateISO, 'en');
   const bagMoneyVal = parseFloat(trip.bagMoney) || 0;

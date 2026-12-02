@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { chhitItemCount, rateCalc } from '../../../calculations.ts';
+import {
+  chhitItemCount,
+  rateCalc,
+  suggestNextHundred,
+} from '../../../calculations.ts';
 import { fmtINR, parseOptionalDigits } from '../../../format.ts';
 import type { Rate } from '../../../types.ts';
 import Icon from '../../ui/Icon.tsx';
@@ -10,6 +14,15 @@ type RateReturnedEditorProps = {
   onChange: (updater: (r: Rate) => Rate) => void;
   autoFocusDirect?: boolean;
 };
+
+function getChhitRows(rate: Rate, issued: number) {
+  if (issued > 0) {
+    return rate.returnedChhits.length > 0
+      ? rate.returnedChhits
+      : [{ first: '' as const, last: '' as const }];
+  }
+  return rate.returnedChhits.filter((c) => c.first !== '' || c.last !== '');
+}
 
 /**
  * Shared editor for returned tickets on a rate: supports either Full + Chhit
@@ -23,8 +36,14 @@ export default function RateReturnedEditor({
   const { t } = useTranslation();
   const rc = rateCalc(rate);
   const mode = rate.returnedInputMode ?? 'bundles';
+
+  const showFullReturned = rc.issued >= 100 && rc.fullIssuedCount > 0;
   const decDisabled = rc.retFull <= 0;
-  const incDisabled = rc.retFull >= rc.fullIssuedCount;
+  const incDisabled =
+    rc.retFull >= rc.fullIssuedCount ||
+    rc.rawReturned + rc.perBundle > rc.issued;
+  const addChhitDisabled = rc.rawReturned >= rc.issued;
+  const chhitRows = getChhitRows(rate, rc.issued);
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -115,71 +134,7 @@ export default function RateReturnedEditor({
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex flex-col gap-0.5">
-              <span
-                data-design-text-token="label-lg"
-                className="font-label text-label-lg text-light-on-surface"
-              >
-                {t('closing.fullReturned')}
-              </span>
-              <span
-                data-design-text-token="label-sm"
-                className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
-              >
-                {t('closing.issuedPerBundle', {
-                  value: rc.fullIssuedCount,
-                  per: rc.perBundle,
-                })}
-              </span>
-            </div>
-            <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low shrink-0">
-              <button
-                type="button"
-                disabled={decDisabled}
-                aria-label={t('closing.decreaseFullReturned')}
-                onClick={() =>
-                  onChange((r) => ({
-                    ...r,
-                    returnedFullCount: Math.max(0, rc.retFull - 1),
-                  }))
-                }
-                className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${
-                  decDisabled
-                    ? 'text-light-outline cursor-not-allowed'
-                    : 'text-light-on-surface hover:bg-light-surface-container'
-                }`}
-              >
-                <Icon name="remove" className="text-[20px]" />
-              </button>
-              <span className="w-9 text-center font-mono text-mono-md text-light-on-surface tabular-nums font-bold">
-                {rc.retFull}
-              </span>
-              <button
-                type="button"
-                disabled={incDisabled}
-                aria-label={t('closing.increaseFullReturned')}
-                onClick={() =>
-                  onChange((r) => ({
-                    ...r,
-                    returnedFullCount: Math.min(
-                      rc.fullIssuedCount,
-                      rc.retFull + 1,
-                    ),
-                  }))
-                }
-                className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${
-                  incDisabled
-                    ? 'text-light-outline cursor-not-allowed'
-                    : 'text-light-primary hover:bg-light-surface-container'
-                }`}
-              >
-                <Icon name="add" className="text-[20px]" />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+          <div className="flex flex-col gap-gutter-sm">
             <span
               data-design-text-token="label-lg"
               className="font-label text-label-lg text-light-on-surface"
@@ -187,8 +142,11 @@ export default function RateReturnedEditor({
               {t('closing.chhitReturned')}
             </span>
 
-            {rate.returnedChhits.map((c, cIdx) => {
+            {chhitRows.map((c, cIdx) => {
               const cCount = chhitItemCount(c);
+              const canRemove =
+                chhitRows.length > 1 || c.first !== '' || c.last !== '';
+
               return (
                 <div
                   key={cIdx}
@@ -208,23 +166,29 @@ export default function RateReturnedEditor({
                       >
                         {t('opening.tickets', { value: cCount })}
                       </span>
-                      <button
-                        type="button"
-                        aria-label={t('closing.removeReturnedChhit', {
-                          index: cIdx + 1,
-                        })}
-                        onClick={() =>
-                          onChange((r) => ({
-                            ...r,
-                            returnedChhits: r.returnedChhits.filter(
-                              (_, idx) => idx !== cIdx,
-                            ),
-                          }))
-                        }
-                        className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
-                      >
-                        <Icon name="close" className="text-[18px]" />
-                      </button>
+                      {canRemove && (
+                        <button
+                          type="button"
+                          aria-label={t('closing.removeReturnedChhit', {
+                            index: cIdx + 1,
+                          })}
+                          onClick={() =>
+                            onChange((r) => {
+                              const rows = getChhitRows(r, rc.issued);
+                              return {
+                                ...r,
+                                returnedChhits:
+                                  rows.length <= 1
+                                    ? []
+                                    : rows.filter((_, idx) => idx !== cIdx),
+                              };
+                            })
+                          }
+                          className="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change ease-state-change"
+                        >
+                          <Icon name="close" className="text-[18px]" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -240,17 +204,31 @@ export default function RateReturnedEditor({
                         type="text"
                         inputMode="numeric"
                         value={c.first === '' ? '' : c.first}
+                        aria-invalid={rc.exceeded}
                         placeholder={t('opening.enterNo')}
                         onChange={(e) => {
                           const nextVal = parseOptionalDigits(e.target.value);
-                          onChange((r) => ({
-                            ...r,
-                            returnedChhits: r.returnedChhits.map((item, idx) =>
-                              idx === cIdx ? { ...item, first: nextVal } : item,
-                            ),
-                          }));
+                          onChange((r) => {
+                            const rows = getChhitRows(r, rc.issued);
+                            return {
+                              ...r,
+                              returnedChhits: rows.map((item, idx) =>
+                                idx === cIdx
+                                  ? {
+                                      ...item,
+                                      first: nextVal,
+                                      last: suggestNextHundred(nextVal),
+                                    }
+                                  : item,
+                              ),
+                            };
+                          });
                         }}
-                        className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                        className={`w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border font-mono text-mono-md tabular-nums placeholder:text-light-outline focus:ring-2 focus:outline-none ${
+                          rc.exceeded
+                            ? 'border-light-error text-light-error focus:border-light-error focus:ring-light-error/20'
+                            : 'border-light-outline-variant text-light-on-surface focus:border-light-primary focus:ring-light-primary/20'
+                        }`}
                       />
                     </label>
 
@@ -265,17 +243,9 @@ export default function RateReturnedEditor({
                         type="text"
                         inputMode="numeric"
                         value={c.last === '' ? '' : c.last}
-                        placeholder={t('opening.enterNo')}
-                        onChange={(e) => {
-                          const nextVal = parseOptionalDigits(e.target.value);
-                          onChange((r) => ({
-                            ...r,
-                            returnedChhits: r.returnedChhits.map((item, idx) =>
-                              idx === cIdx ? { ...item, last: nextVal } : item,
-                            ),
-                          }));
-                        }}
-                        className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+                        placeholder={t('closing.auto')}
+                        readOnly
+                        className="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded bg-light-surface-container border border-light-outline-variant font-mono text-mono-md text-light-on-surface-variant tabular-nums placeholder:text-light-outline cursor-default"
                       />
                     </label>
                   </div>
@@ -288,16 +258,24 @@ export default function RateReturnedEditor({
               data-component-type="button"
               data-component-variant="with-icon"
               type="button"
+              disabled={addChhitDisabled}
               onClick={() =>
-                onChange((r) => ({
-                  ...r,
-                  returnedChhits: [
-                    ...r.returnedChhits,
-                    { first: '', last: '' },
-                  ],
-                }))
+                onChange((r) => {
+                  const base =
+                    r.returnedChhits.length > 0
+                      ? r.returnedChhits
+                      : [{ first: '' as const, last: '' as const }];
+                  return {
+                    ...r,
+                    returnedChhits: [...base, { first: '', last: '' }],
+                  };
+                })
               }
-              className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-lg hover:bg-light-surface-container transition-colors"
+              className={`w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-dashed border-light-outline-variant font-label text-label-lg transition-colors ${
+                addChhitDisabled
+                  ? 'bg-light-surface-container text-light-on-surface-variant opacity-50 cursor-not-allowed'
+                  : 'bg-light-surface-container-low text-light-primary hover:bg-light-surface-container'
+              }`}
             >
               <Icon name="add" className="text-[20px]" />
               <span data-design-text-token="label-lg">
@@ -305,6 +283,72 @@ export default function RateReturnedEditor({
               </span>
             </button>
           </div>
+
+          {showFullReturned && (
+            <div className="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+              <div className="flex flex-col gap-0.5">
+                <span
+                  data-design-text-token="label-lg"
+                  className="font-label text-label-lg text-light-on-surface"
+                >
+                  {t('closing.fullReturned')}
+                </span>
+                <span
+                  data-design-text-token="label-sm"
+                  className="font-label text-label-sm text-light-on-surface-variant tabular-nums"
+                >
+                  {t('closing.issuedPerBundle', {
+                    value: rc.fullIssuedCount,
+                    per: rc.perBundle,
+                  })}
+                </span>
+              </div>
+              <div className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low shrink-0">
+                <button
+                  type="button"
+                  disabled={decDisabled}
+                  aria-label={t('closing.decreaseFullReturned')}
+                  onClick={() =>
+                    onChange((r) => ({
+                      ...r,
+                      returnedFullCount: Math.max(0, rc.retFull - 1),
+                    }))
+                  }
+                  className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${
+                    decDisabled
+                      ? 'text-light-outline cursor-not-allowed'
+                      : 'text-light-on-surface hover:bg-light-surface-container'
+                  }`}
+                >
+                  <Icon name="remove" className="text-[20px]" />
+                </button>
+                <span className="w-9 text-center font-mono text-mono-md text-light-on-surface tabular-nums font-bold">
+                  {rc.retFull}
+                </span>
+                <button
+                  type="button"
+                  disabled={incDisabled}
+                  aria-label={t('closing.increaseFullReturned')}
+                  onClick={() =>
+                    onChange((r) => ({
+                      ...r,
+                      returnedFullCount: Math.min(
+                        rc.fullIssuedCount,
+                        rc.retFull + 1,
+                      ),
+                    }))
+                  }
+                  className={`w-10 h-10 inline-flex items-center justify-center transition-colors ${
+                    incDisabled
+                      ? 'text-light-outline cursor-not-allowed'
+                      : 'text-light-primary hover:bg-light-surface-container'
+                  }`}
+                >
+                  <Icon name="add" className="text-[20px]" />
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 
