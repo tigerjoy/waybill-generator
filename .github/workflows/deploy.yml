@@ -1,11 +1,11 @@
-# Build the Vite app and publish it with GitHub's official Pages actions.
+# Build the Vite app (main -> /, develop -> /staging/) and publish with GitHub's official Pages actions.
 # Reference: https://github.com/actions/deploy-pages#usage
 name: Deploy to GitHub Pages
 
-# Only a push to main triggers a deploy. You can also run it by hand from the Actions tab.
+# Pushes to main (production) or develop (staging) trigger a deploy. You can also run it manually.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 # Never let two deploys race. If a new push arrives mid-deploy, queue it instead of cancelling.
@@ -23,8 +23,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out production (main)
         uses: actions/checkout@v4
+        with:
+          ref: main
+          path: prod
+
+      - name: Check if develop branch exists
+        id: check-develop
+        run: |
+          if git -C prod ls-remote --exit-code --heads origin develop > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out staging (develop)
+        if: steps.check-develop.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+          path: staging
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -32,17 +51,41 @@ jobs:
           # Vite 8 needs Node 20.19+ or 22.12+. Pin a major version that satisfies it.
           node-version: '22'
           cache: npm
+          cache-dependency-path: '**/package-lock.json'
 
-      - name: Install dependencies
+      - name: Install production dependencies
+        working-directory: prod
         run: npm ci
 
-      - name: Build
+      - name: Build production
+        working-directory: prod
+        env:
+          VITE_BASE_PATH: /waybill-generator/
         run: npm run build
 
-      # Pages runs Jekyll by default, which skips underscore-prefixed files.
-      # This empty marker disables that processing. Harmless even if nothing is skipped.
-      - name: Disable Jekyll processing
-        run: touch dist/.nojekyll
+      - name: Install staging dependencies
+        if: steps.check-develop.outputs.exists == 'true'
+        working-directory: staging
+        run: npm ci
+
+      - name: Build staging
+        if: steps.check-develop.outputs.exists == 'true'
+        working-directory: staging
+        env:
+          VITE_BASE_PATH: /waybill-generator/staging/
+          VITE_APP_ENV: staging
+        run: npm run build
+
+      - name: Assemble GitHub Pages site
+        run: |
+          mkdir -p site
+          cp -R prod/dist/. site/
+          if [ "${{ steps.check-develop.outputs.exists }}" = "true" ]; then
+            mkdir -p site/staging
+            cp -R staging/dist/. site/staging/
+          fi
+          # Pages runs Jekyll by default, which skips underscore-prefixed files.
+          touch site/.nojekyll
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -50,7 +93,7 @@ jobs:
       - name: Upload build output
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build
