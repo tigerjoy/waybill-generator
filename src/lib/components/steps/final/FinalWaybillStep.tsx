@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   computeClosingSummary,
   computeExpenses,
+  isEmptyRate,
   rateCalc,
   sortRatesByPrice,
 } from '../../../calculations.ts';
@@ -11,7 +12,6 @@ import { useLanguage } from '../../../i18n/useLanguage.ts';
 import { buildWaybillPdf } from '../../../waybillPdf.ts';
 import type { ExpensesInput, Rate, Step, Trip } from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
-import ConfirmModal from '../../ui/ConfirmModal.tsx';
 import Icon from '../../ui/Icon.tsx';
 
 type FinalWaybillStepProps = {
@@ -19,7 +19,8 @@ type FinalWaybillStepProps = {
   rates: Rate[];
   expenses: ExpensesInput;
   onNavigate: (step: Step) => void;
-  onResetWaybill: () => void;
+  onDone: () => void;
+  onOpenMenu: () => void;
 };
 
 export default function FinalWaybillStep({
@@ -27,15 +28,15 @@ export default function FinalWaybillStep({
   rates,
   expenses,
   onNavigate,
-  onResetWaybill,
+  onDone,
+  onOpenMenu,
 }: FinalWaybillStepProps) {
   const [shareFeedback, setShareFeedback] = useState<'downloaded' | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
   const { t } = useTranslation();
   const { language } = useLanguage();
 
-  const summary = computeClosingSummary(rates);
-  const visibleRates = sortRatesByPrice(rates);
+  const visibleRates = sortRatesByPrice(rates.filter((r) => !isEmptyRate(r)));
+  const summary = computeClosingSummary(visibleRates);
   const computedExp = computeExpenses(summary.grandTotal, expenses);
   const shortDate = formatWaybillDateShort(trip.dateISO, language);
   const bagMoneyValue = parseFloat(trip.bagMoney) || 0;
@@ -129,6 +130,7 @@ export default function FinalWaybillStep({
         title={t('final.title')}
         currentStep="final"
         onNavigate={onNavigate}
+        onOpenMenu={onOpenMenu}
       />
 
       <main className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-32">
@@ -456,7 +458,7 @@ export default function FinalWaybillStep({
 
         <button
           type="button"
-          onClick={() => setConfirmReset(true)}
+          onClick={onDone}
           data-component-id="button-primary"
           data-component-type="button"
           data-component-variant="primary"
@@ -466,19 +468,6 @@ export default function FinalWaybillStep({
           <span data-design-text-token="label-md">{t('common.done')}</span>
         </button>
       </footer>
-
-      <ConfirmModal
-        open={confirmReset}
-        title={t('final.confirmResetTitle')}
-        body={t('final.confirmResetBody')}
-        cancelLabel={t('common.cancel')}
-        confirmLabel={t('final.confirmResetAction')}
-        onCancel={() => setConfirmReset(false)}
-        onConfirm={() => {
-          setConfirmReset(false);
-          onResetWaybill();
-        }}
-      />
     </>
   );
 }

@@ -18,6 +18,7 @@ type TripDetailsStepProps = {
   onSaveDriver: (driver: SavedDriver) => void;
   onSaveConductor: (name: string) => void;
   onNavigate: (step: Step) => void;
+  onOpenMenu: () => void;
 };
 
 export default function TripDetailsStep({
@@ -31,6 +32,7 @@ export default function TripDetailsStep({
   onSaveDriver,
   onSaveConductor,
   onNavigate,
+  onOpenMenu,
 }: TripDetailsStepProps) {
   const { t } = useTranslation();
   const updateField = <K extends keyof Trip>(key: K, value: Trip[K]) => {
@@ -49,6 +51,7 @@ export default function TripDetailsStep({
         title={t('trip.title')}
         currentStep="trip"
         onNavigate={onNavigate}
+        onOpenMenu={onOpenMenu}
       />
 
       <main className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-28">

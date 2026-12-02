@@ -4,6 +4,7 @@ import {
   applyStaffPercent,
   computeClosingSummary,
   computeExpenses,
+  isEmptyRate,
   rateCalc,
   sortRatesByPrice,
 } from '../../../calculations.ts';
@@ -24,6 +25,8 @@ type ExpensesStepProps = {
   expenses: ExpensesInput;
   onChangeExpenses: (next: ExpensesInput) => void;
   onNavigate: (step: Step) => void;
+  onGenerateWaybill: () => void;
+  onOpenMenu: () => void;
 };
 
 const ROAD_FIELDS: readonly ExpenseRoadKey[] = [
@@ -96,11 +99,14 @@ export default function ExpensesStep({
   expenses,
   onChangeExpenses,
   onNavigate,
+  onGenerateWaybill,
+  onOpenMenu,
 }: ExpensesStepProps) {
   const { t } = useTranslation();
   const computed = computeExpenses(totalSale, expenses);
-  const summary = computeClosingSummary(rates);
-  const visibleRates = sortRatesByPrice(rates);
+  const validRates = sortRatesByPrice(rates.filter((r) => !isEmptyRate(r)));
+  const summary = computeClosingSummary(validRates);
+  const visibleRates = validRates;
 
   const stepTripBy = (delta: number) => {
     const val = parseFloat(expenses.tripNo) || 0;
@@ -114,6 +120,7 @@ export default function ExpensesStep({
         title={t('expenses.title')}
         currentStep="expenses"
         onNavigate={onNavigate}
+        onOpenMenu={onOpenMenu}
       >
         <div className="rounded bg-success-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
           <span
@@ -456,7 +463,7 @@ export default function ExpensesStep({
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('final')}
+            onClick={onGenerateWaybill}
             data-component-id="button-primary"
             data-component-type="button"
             data-component-variant="primary"

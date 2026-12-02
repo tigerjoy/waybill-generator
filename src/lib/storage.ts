@@ -1,3 +1,4 @@
+import { isEmptyRate, rateIssued } from './calculations.ts';
 import { formatWaybillDate, todayISO } from './format.ts';
 import type {
   Bundle,
@@ -6,40 +7,89 @@ import type {
   Rate,
   SavedDriver,
   SavedShares,
+  Step,
   Trip,
+  WaybillRecord,
 } from './types.ts';
+import { STEP_KEYS } from './types.ts';
 
 /*
  * CAUTION — storage version bumps
  * --------------------------------
  * v3 (2026-12-01): clean slate. No sample buses, people, rates or expenses.
+ * v4 (2026-12-02): multi-waybill store (`waybills`, `activeWaybillId`) plus
+ *   global remembered lists and staff shares. Migrates any valid non-empty v3
+ *   waybill and remembered lists on load, then removes `joymaa_waybill_v3`.
  * On every load we DELETE these legacy keys so demo data can never reappear:
  *   - joymaa_waybill_v1     (old trip)
  *   - joymaa_waybill_v2     (old rates/closing/expenses)
  *   - joymaa_saved_buses    (old sample bus list)
- * We DELIBERATELY KEEP joymaa_language: it is a real user preference, not data.
+ * We DELIBERATELY KEEP joymaa_language and joymaa_ui_mode: they are real user
+ * preferences, not data.
  *
  * Any future bump of STORAGE_VERSION must update this comment with the new
  * version, the exact keys removed, and the exact keys preserved.
  */
-const STORAGE_VERSION = 3;
+const STORAGE_VERSION = 4;
 const STATE_KEY = `joymaa_waybill_v${STORAGE_VERSION}`;
+const V3_KEY = 'joymaa_waybill_v3';
 const LEGACY_KEYS = [
   'joymaa_waybill_v1',
   'joymaa_waybill_v2',
   'joymaa_saved_buses',
 ] as const;
 
-export type PersistedWaybill = {
-  trip: Trip;
-  rates: Rate[];
-  expenses: ExpensesInput;
+export type PersistedStore = {
+  waybills: WaybillRecord[];
+  activeWaybillId: string | null;
   savedBuses: string[];
   savedDrivers: SavedDriver[];
   savedConductors: string[];
   savedRates: number[];
   shares: SavedShares;
 };
+
+type LegacyV3Payload = {
+  trip?: Partial<Trip>;
+  rates?: Rate[];
+  expenses?: Partial<ExpensesInput>;
+  savedBuses?: unknown;
+  savedDrivers?: unknown;
+  savedConductors?: unknown;
+  savedRates?: unknown;
+  shares?: Partial<SavedShares>;
+};
+
+export function createEmptyTrip(): Trip {
+  const iso = todayISO();
+  return {
+    dateISO: iso,
+    date: formatWaybillDate(iso),
+    busNo: '',
+    driverName: '',
+    driverLicense: '',
+    conductorName: '',
+    bagMoney: '500',
+  };
+}
+
+export function createEmptyExpenses(shares?: SavedShares): ExpensesInput {
+  return {
+    tripNo: '',
+    driverPct: shares?.driverPct ?? 0,
+    conductorPct: shares?.conductorPct ?? 0,
+    diesel: 0,
+    pujo: 0,
+    petty: 0,
+    syndicate: 0,
+    toll: 0,
+    lateFine: 0,
+    tyreWork: 0,
+    mobil: 0,
+    bata: 0,
+    others: 0,
+  };
+}
 
 export function createRatesFromSaved(savedRates: number[]): Rate[] {
   const uniqueSorted = [...new Set(savedRates)]
@@ -55,42 +105,67 @@ export function createRatesFromSaved(savedRates: number[]): Rate[] {
   }));
 }
 
-/** Everything on a brand-new device. The only seeded values are today's date
- * and the editable bag-money starting value of 500. */
-export function createEmptyWaybill(): PersistedWaybill {
-  const iso = todayISO();
+export function createWaybillRecord(
+  shares: SavedShares,
+  savedRates: number[] = [],
+): WaybillRecord {
+  const rand = Math.random().toString(36).slice(2, 6);
   return {
-    trip: {
-      dateISO: iso,
-      date: formatWaybillDate(iso),
-      busNo: '',
-      driverName: '',
-      driverLicense: '',
-      conductorName: '',
-      bagMoney: '500',
-    },
-    rates: [],
-    expenses: {
-      tripNo: '',
-      driverPct: 0,
-      conductorPct: 0,
-      diesel: 0,
-      pujo: 0,
-      petty: 0,
-      syndicate: 0,
-      toll: 0,
-      lateFine: 0,
-      tyreWork: 0,
-      mobil: 0,
-      bata: 0,
-      others: 0,
-    },
+    id: `wb_${Date.now()}_${rand}`,
+    status: 'incomplete',
+    currentStep: 'trip',
+    updatedAt: Date.now(),
+    trip: createEmptyTrip(),
+    rates: createRatesFromSaved(savedRates),
+    expenses: createEmptyExpenses(shares),
+  };
+}
+
+export function createEmptyStore(): PersistedStore {
+  return {
+    waybills: [],
+    activeWaybillId: null,
     savedBuses: [],
     savedDrivers: [],
     savedConductors: [],
     savedRates: [],
     shares: { driverPct: 0, conductorPct: 0 },
   };
+}
+
+/** True when a draft has no user-entered trip, ticket, or expense values. */
+export function isWaybillBlank(w: WaybillRecord): boolean {
+  const tripBlank =
+    w.trip.busNo.trim() === '' &&
+    w.trip.driverName.trim() === '' &&
+    w.trip.driverLicense.trim() === '' &&
+    w.trip.conductorName.trim() === '' &&
+    (w.trip.bagMoney.trim() === '' || w.trip.bagMoney.trim() === '500');
+
+  const ratesBlank = w.rates.every(
+    (r) =>
+      isEmptyRate(r) ||
+      (rateIssued(r) === 0 &&
+        (r.returnedFullCount || 0) === 0 &&
+        (r.returnedChhits || []).length === 0 &&
+        (r.directReturned === undefined || r.directReturned === '' || r.directReturned === 0)),
+  );
+
+  const e = w.expenses;
+  const expensesBlank =
+    e.tripNo.trim() === '' &&
+    e.diesel === 0 &&
+    e.pujo === 0 &&
+    e.petty === 0 &&
+    e.syndicate === 0 &&
+    e.toll === 0 &&
+    e.lateFine === 0 &&
+    e.tyreWork === 0 &&
+    e.mobil === 0 &&
+    e.bata === 0 &&
+    e.others === 0;
+
+  return tripBlank && ratesBlank && expensesBlank && w.currentStep === 'trip';
 }
 
 function purgeLegacyKeys(): void {
@@ -107,7 +182,6 @@ function normalizeRates(rawRates: Rate[]): Rate[] {
     for (const b of r.bundles || []) {
       const qty = parseInt(String(b.qty ?? 1), 10) || 1;
       if (b.mode === 'full' && qty > 1) {
-        // Expand old multi-quantity full bundles without inventing ticket ranges.
         for (let i = 0; i < qty; i++) {
           nextBundles.push({
             mode: 'full',
@@ -158,6 +232,22 @@ function normalizeRates(rawRates: Rate[]): Rate[] {
       bundles: nextBundles,
       returnedFullCount,
       returnedChhits,
+      issuedInputMode:
+        r.issuedInputMode === 'direct' || r.issuedInputMode === 'bundles'
+          ? r.issuedInputMode
+          : undefined,
+      directIssued:
+        typeof r.directIssued === 'number' || r.directIssued === ''
+          ? r.directIssued
+          : undefined,
+      returnedInputMode:
+        r.returnedInputMode === 'direct' || r.returnedInputMode === 'bundles'
+          ? r.returnedInputMode
+          : undefined,
+      directReturned:
+        typeof r.directReturned === 'number' || r.directReturned === ''
+          ? r.directReturned
+          : undefined,
     };
   });
 }
@@ -169,75 +259,150 @@ function stringList(raw: unknown): string[] {
     .filter((item) => item.trim().length > 0);
 }
 
-/** Read the v3 state (or an empty waybill), then forget the demo-era keys. */
-export function loadWaybill(): PersistedWaybill {
-  const empty = createEmptyWaybill();
+function normalizeTrip(rawTrip: Partial<Trip> | undefined): Trip {
+  const empty = createEmptyTrip();
+  const dateISO = rawTrip?.dateISO || empty.dateISO;
+  return {
+    ...empty,
+    ...rawTrip,
+    dateISO,
+    date: formatWaybillDate(dateISO),
+  };
+}
+
+function normalizeExpenses(
+  rawExpenses: Partial<ExpensesInput> | undefined,
+  fallbackShares: SavedShares,
+): ExpensesInput {
+  const empty = createEmptyExpenses(fallbackShares);
+  return {
+    ...empty,
+    ...rawExpenses,
+    tripNo:
+      rawExpenses?.tripNo !== undefined
+        ? String(rawExpenses.tripNo)
+        : empty.tripNo,
+  };
+}
+
+function normalizeStep(rawStep: unknown): Step {
+  return (STEP_KEYS as readonly string[]).includes(String(rawStep))
+    ? (rawStep as Step)
+    : 'trip';
+}
+
+function normalizeDrivers(raw: unknown): SavedDriver[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (d): d is SavedDriver =>
+      Boolean(d) && typeof d.name === 'string' && typeof d.license === 'string',
+  );
+}
+
+function normalizeSavedRates(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (p): p is number => typeof p === 'number' && Number.isFinite(p),
+  );
+}
+
+function normalizeShares(raw: Partial<SavedShares> | undefined): SavedShares {
+  return {
+    driverPct: typeof raw?.driverPct === 'number' ? raw.driverPct : 0,
+    conductorPct: typeof raw?.conductorPct === 'number' ? raw.conductorPct : 0,
+  };
+}
+
+function migrateFromV3(): PersistedStore | null {
+  try {
+    const rawStr = localStorage.getItem(V3_KEY);
+    if (!rawStr) return null;
+    const raw = JSON.parse(rawStr) as LegacyV3Payload | null;
+    localStorage.removeItem(V3_KEY);
+    if (!raw) return null;
+
+    const shares = normalizeShares(raw.shares);
+    const trip = normalizeTrip(raw.trip);
+    const rates = Array.isArray(raw.rates) ? normalizeRates(raw.rates) : [];
+    const expenses = normalizeExpenses(raw.expenses, shares);
+    expenses.driverPct = shares.driverPct;
+    expenses.conductorPct = shares.conductorPct;
+
+    const candidate: WaybillRecord = {
+      id: `wb_${Date.now()}_migrated`,
+      status: 'incomplete',
+      currentStep: 'trip',
+      updatedAt: Date.now(),
+      trip,
+      rates,
+      expenses,
+    };
+
+    const waybills = isWaybillBlank(candidate) ? [] : [candidate];
+
+    return {
+      waybills,
+      activeWaybillId: null,
+      savedBuses: stringList(raw.savedBuses),
+      savedDrivers: normalizeDrivers(raw.savedDrivers),
+      savedConductors: stringList(raw.savedConductors),
+      savedRates: normalizeSavedRates(raw.savedRates),
+      shares,
+    };
+  } catch {
+    try {
+      localStorage.removeItem(V3_KEY);
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+}
+
+/** Load the v4 multi-waybill store, migrating v3 if present. */
+export function loadStore(): PersistedStore {
+  const empty = createEmptyStore();
   purgeLegacyKeys();
 
   try {
     const raw = JSON.parse(
       localStorage.getItem(STATE_KEY) || 'null',
-    ) as Partial<PersistedWaybill> | null;
-    if (!raw) return empty;
+    ) as Partial<PersistedStore> | null;
 
-    const dateISO = raw.trip?.dateISO || empty.trip.dateISO;
-    const trip: Trip = {
-      ...empty.trip,
-      ...raw.trip,
-      dateISO,
-      date: formatWaybillDate(dateISO),
-    };
+    if (!raw) {
+      return migrateFromV3() ?? empty;
+    }
 
-    const expenses: ExpensesInput = {
-      ...empty.expenses,
-      ...raw.expenses,
-      tripNo:
-        raw.expenses?.tripNo !== undefined
-          ? String(raw.expenses.tripNo)
-          : empty.expenses.tripNo,
-    };
-
-    const shares: SavedShares = {
-      driverPct:
-        typeof raw.shares?.driverPct === 'number'
-          ? raw.shares.driverPct
-          : empty.shares.driverPct,
-      conductorPct:
-        typeof raw.shares?.conductorPct === 'number'
-          ? raw.shares.conductorPct
-          : empty.shares.conductorPct,
-    };
-
-    // Remembered staff shares are prefilled into this waybill.
-    expenses.driverPct = shares.driverPct;
-    expenses.conductorPct = shares.conductorPct;
-
-    const savedDrivers: SavedDriver[] = Array.isArray(raw.savedDrivers)
-      ? raw.savedDrivers.filter(
-          (d): d is SavedDriver =>
-            Boolean(d) && typeof d.name === 'string' && typeof d.license === 'string',
-        )
+    const shares = normalizeShares(raw.shares);
+    const waybills: WaybillRecord[] = Array.isArray(raw.waybills)
+      ? raw.waybills
+          .filter((w): w is WaybillRecord => Boolean(w) && typeof w.id === 'string')
+          .map((w) => ({
+            id: w.id,
+            status: w.status === 'completed' ? 'completed' : 'incomplete',
+            currentStep: normalizeStep(w.currentStep),
+            updatedAt: typeof w.updatedAt === 'number' ? w.updatedAt : Date.now(),
+            completedAt:
+              typeof w.completedAt === 'number' ? w.completedAt : undefined,
+            trip: normalizeTrip(w.trip),
+            rates: Array.isArray(w.rates) ? normalizeRates(w.rates) : [],
+            expenses: normalizeExpenses(w.expenses, shares),
+          }))
       : [];
 
-    const savedRates = Array.isArray(raw.savedRates)
-      ? raw.savedRates.filter(
-          (p): p is number => typeof p === 'number' && Number.isFinite(p),
-        )
-      : [];
-
-    const loadedRates = Array.isArray(raw.rates) ? normalizeRates(raw.rates) : [];
+    const activeWaybillId =
+      typeof raw.activeWaybillId === 'string' &&
+      waybills.some((w) => w.id === raw.activeWaybillId)
+        ? raw.activeWaybillId
+        : null;
 
     return {
-      trip,
-      rates:
-        loadedRates.length > 0
-          ? loadedRates
-          : createRatesFromSaved(savedRates),
-      expenses,
+      waybills,
+      activeWaybillId,
       savedBuses: stringList(raw.savedBuses),
-      savedDrivers,
+      savedDrivers: normalizeDrivers(raw.savedDrivers),
       savedConductors: stringList(raw.savedConductors),
-      savedRates,
+      savedRates: normalizeSavedRates(raw.savedRates),
       shares,
     };
   } catch {
@@ -245,10 +410,10 @@ export function loadWaybill(): PersistedWaybill {
   }
 }
 
-/** Mirror the whole waybill, including remembered lists and shares. */
-export function persistWaybill(state: PersistedWaybill): void {
+/** Mirror the multi-waybill store and remembered lists to localStorage. */
+export function persistStore(store: PersistedStore): void {
   try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    localStorage.setItem(STATE_KEY, JSON.stringify(store));
   } catch {
     // ignore storage errors
   }

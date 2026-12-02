@@ -51,9 +51,45 @@ export function getPerBundle(rate: Rate): number {
 }
 
 /**
+ * Adjust the number of full bundles on a rate while preserving chhit bundles.
+ */
+export function setFullBundleCountOnRate(rate: Rate, nextCount: number): Rate {
+  const clamped = Math.max(0, nextCount);
+  const per = getPerBundle(rate);
+  let fulls = getFullBundles(rate);
+  const chhits = getChhitBundles(rate);
+
+  if (clamped > fulls.length) {
+    const added: Bundle[] = [];
+    for (let i = fulls.length; i < clamped; i++) {
+      added.push({
+        mode: 'full',
+        qty: 1,
+        perBundle: per,
+        first: '',
+        last: '',
+        firstReturned: 'all_sold',
+      });
+    }
+    fulls = [...fulls, ...added];
+  } else if (clamped < fulls.length) {
+    fulls = fulls.slice(0, clamped);
+  }
+
+  return {
+    ...rate,
+    perBundle: per,
+    bundles: [...fulls, ...chhits],
+  };
+}
+
+/**
  * Total tickets issued for a rate.
  */
 export function rateIssued(rate: Rate): number {
+  if (rate.issuedInputMode === 'direct') {
+    return Math.max(0, toInt(rate.directIssued));
+  }
   return rate.bundles.reduce((sum, b) => sum + bundleIssued(b), 0);
 }
 
@@ -76,11 +112,27 @@ export function sortRatesByPrice(rates: Rate[]): Rate[] {
   return [...rates].sort((a, b) => priceValue(a.price) - priceValue(b.price));
 }
 
+/** True when a rate row has neither a price nor any ticket data. */
+export function isEmptyRate(rate: Rate): boolean {
+  const hasPrice = rate.price !== '' && Number.isFinite(rate.price) && rate.price > 0;
+  const hasDirectIssued = rate.directIssued !== '' && rate.directIssued !== undefined && rate.directIssued > 0;
+  const hasDirectReturned = rate.directReturned !== '' && rate.directReturned !== undefined && rate.directReturned > 0;
+  return (
+    !hasPrice &&
+    !hasDirectIssued &&
+    !hasDirectReturned &&
+    (rate.bundles || []).length === 0 &&
+    (rate.returnedFullCount || 0) === 0 &&
+    (rate.returnedChhits || []).length === 0
+  );
+}
+
 /** True when there is no usable ticket rate to move forward with. */
 export function hasMissingPrice(rates: Rate[]): boolean {
+  const nonEmpty = rates.filter((r) => !isEmptyRate(r));
   return (
-    rates.length === 0 ||
-    rates.some(
+    nonEmpty.length === 0 ||
+    nonEmpty.some(
       (r) => r.price === '' || !Number.isFinite(r.price) || r.price <= 0,
     )
   );
@@ -111,7 +163,6 @@ export function hasDuplicatePrice(rates: Rate[]): boolean {
  * Compute aggregate closing figures for a single rate.
  */
 export function rateCalc(rate: Rate): RateCalcResult {
-  const bundles = rate.bundles || [];
   const fullBundles = getFullBundles(rate);
   const fullIssuedCount = fullBundles.length;
   const perBundle =
@@ -119,16 +170,20 @@ export function rateCalc(rate: Rate): RateCalcResult {
       ? fullBundles[0].perBundle || 100
       : rate.perBundle || 100;
 
-  const issued = bundles.reduce((sum, b) => sum + bundleIssued(b), 0);
+  const issued = rateIssued(rate);
   const fullBundlesAllowed = issued >= 100 && fullIssuedCount > 0;
-  const retFull = fullBundlesAllowed
-    ? Math.max(0, Math.min(fullIssuedCount, rate.returnedFullCount || 0))
-    : 0;
+  const retFull =
+    rate.returnedInputMode === 'direct' || !fullBundlesAllowed
+      ? 0
+      : Math.max(0, Math.min(fullIssuedCount, rate.returnedFullCount || 0));
   const retChhit = (rate.returnedChhits || []).reduce(
     (sum, c) => sum + chhitItemCount(c),
     0,
   );
-  const rawReturned = retFull * perBundle + retChhit;
+  const rawReturned =
+    rate.returnedInputMode === 'direct'
+      ? Math.max(0, toInt(rate.directReturned))
+      : retFull * perBundle + retChhit;
   const exceeded = rawReturned > issued;
   const returned = Math.min(issued, rawReturned);
   const sold = Math.max(0, issued - returned);

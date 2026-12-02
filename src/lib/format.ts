@@ -23,6 +23,14 @@ export function parseIntDigits(value: string): number {
   return parseInt(value.replace(/[^\d]/g, ''), 10) || 0;
 }
 
+/**
+ * Parse an optional integer string: empty string stays empty, digits become a number.
+ */
+export function parseOptionalDigits(value: string): number | '' {
+  const digits = value.replace(/[^\d]/g, '');
+  return digits ? parseInt(digits, 10) : '';
+}
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS = [
   'Jan',

@@ -8,6 +8,23 @@ export const STEP_KEYS = [
 
 export type Step = (typeof STEP_KEYS)[number];
 
+export const TOP_ROUTES = ['home', 'past', 'settings'] as const;
+export type TopRoute = (typeof TOP_ROUTES)[number];
+export type AppRoute = TopRoute | Step;
+
+export type WaybillStatus = 'incomplete' | 'completed';
+
+export type WaybillRecord = {
+  id: string;
+  status: WaybillStatus;
+  currentStep: Step;
+  updatedAt: number;
+  completedAt?: number;
+  trip: Trip;
+  rates: Rate[];
+  expenses: ExpensesInput;
+};
+
 export type Trip = {
   dateISO: string;
   date: string;
@@ -36,6 +53,8 @@ export type ChhitReturn = {
   last: number | '';
 };
 
+export type TicketInputMode = 'bundles' | 'direct';
+
 export type Rate = {
   id: string;
   price: number | '';
@@ -43,6 +62,10 @@ export type Rate = {
   bundles: Bundle[];
   returnedFullCount: number;
   returnedChhits: ChhitReturn[];
+  issuedInputMode?: TicketInputMode;
+  directIssued?: number | '';
+  returnedInputMode?: TicketInputMode;
+  directReturned?: number | '';
 };
 
 /** A driver name and licence are saved and recalled as one unit. */
