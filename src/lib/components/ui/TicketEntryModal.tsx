@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBackHandler } from '../../useBackHandler.ts';
 import Icon from './Icon.tsx';
 
 type TicketEntryModalProps = {
@@ -21,6 +22,8 @@ export default function TicketEntryModal({
   children,
 }: TicketEntryModalProps) {
   const { t } = useTranslation();
+
+  useBackHandler(open, onCancel);
 
   useEffect(() => {
     if (!open) return;

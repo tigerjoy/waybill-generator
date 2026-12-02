@@ -9,6 +9,7 @@ import {
   suggestNextHundred,
 } from '../../../calculations.ts';
 import { parseIntDigits, parseOptionalDigits } from '../../../format.ts';
+import { isEnterKey } from '../../../keyboard.ts';
 import type { Bundle, Rate } from '../../../types.ts';
 import Icon from '../../ui/Icon.tsx';
 import TicketModeToggle from '../../ui/TicketModeToggle.tsx';
@@ -17,6 +18,7 @@ type RateIssuedEditorProps = {
   rate: Rate;
   onChange: (updater: (r: Rate) => Rate) => void;
   autoFocusDirect?: boolean;
+  onDone?: () => void;
 };
 
 function emptyChhitBundle(): Bundle {
@@ -39,6 +41,7 @@ export default function RateIssuedEditor({
   rate,
   onChange,
   autoFocusDirect = false,
+  onDone,
 }: RateIssuedEditorProps) {
   const { t } = useTranslation();
   const [editingPerBundle, setEditingPerBundle] = useState(false);
@@ -72,6 +75,7 @@ export default function RateIssuedEditor({
             <input
               type="text"
               inputMode="numeric"
+              enterKeyHint="done"
               autoFocus={autoFocusDirect}
               value={
                 rate.directIssued === '' || rate.directIssued === undefined
@@ -82,6 +86,13 @@ export default function RateIssuedEditor({
               onChange={(e) => {
                 const nextVal = parseOptionalDigits(e.target.value);
                 onChange((r) => ({ ...r, directIssued: nextVal }));
+              }}
+              onKeyDown={(e) => {
+                if (isEnterKey(e)) {
+                  e.preventDefault();
+                  if (onDone) onDone();
+                  else e.currentTarget.blur();
+                }
               }}
               className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-lg text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -142,6 +153,7 @@ export default function RateIssuedEditor({
                   <input
                     type="text"
                     inputMode="numeric"
+                    enterKeyHint="done"
                     value={perBundle}
                     aria-label={t('opening.ticketsPerBundleAria')}
                     onChange={(e) => {
@@ -153,6 +165,12 @@ export default function RateIssuedEditor({
                           b.mode === 'full' ? { ...b, perBundle: val } : b,
                         ),
                       }));
+                    }}
+                    onKeyDown={(e) => {
+                      if (isEnterKey(e)) {
+                        e.preventDefault();
+                        setEditingPerBundle(false);
+                      }
                     }}
                     className="w-20 min-h-[36px] px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-center text-light-on-surface tabular-nums"
                   />
@@ -259,8 +277,15 @@ export default function RateIssuedEditor({
                       <input
                         type="text"
                         inputMode="numeric"
+                        enterKeyHint="done"
                         value={b.first === '' ? '' : b.first}
                         placeholder={t('opening.enterNo')}
+                        onKeyDown={(e) => {
+                          if (isEnterKey(e)) {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                          }
+                        }}
                         onChange={(e) => {
                           const nextFirst = parseOptionalDigits(e.target.value);
                           onChange((r) => {

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isEnterKey } from '../../../keyboard.ts';
 import Icon from '../../ui/Icon.tsx';
 
 type BusComboboxProps = {
   value: string;
   savedBuses: string[];
+  enterKeyHint?: InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
   onChange: (nextBus: string) => void;
   onSaveBus: (newBus: string) => void;
 };
@@ -12,6 +14,7 @@ type BusComboboxProps = {
 export default function BusCombobox({
   value,
   savedBuses,
+  enterKeyHint = 'next',
   onChange,
   onSaveBus,
 }: BusComboboxProps) {
@@ -47,6 +50,11 @@ export default function BusCombobox({
     <div
       ref={wrapperRef}
       id="bus-combobox-wrapper"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
       className="relative flex flex-col gap-gutter-xs w-full"
     >
       <label
@@ -61,6 +69,7 @@ export default function BusCombobox({
           ref={inputRef}
           id="bus-number-input"
           type="text"
+          enterKeyHint={enterKeyHint}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={open}
@@ -78,11 +87,17 @@ export default function BusCombobox({
             setFilterText(next);
             setOpen(true);
           }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' || isEnterKey(e)) {
+              setOpen(false);
+            }
+          }}
           className="w-full min-h-[48px] pl-gutter-md pr-12 py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface uppercase placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
         />
         <button
           id="bus-dropdown-toggle"
           type="button"
+          tabIndex={-1}
           aria-label={t('bus.showSaved')}
           aria-expanded={open}
           aria-controls="bus-number-listbox"

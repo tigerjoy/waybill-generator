@@ -9,6 +9,7 @@ import {
   sortRatesByPrice,
 } from '../../../calculations.ts';
 import { fmtINR, parseNum } from '../../../format.ts';
+import { advanceInputFocus, isEnterKey } from '../../../keyboard.ts';
 import type {
   ExpenseRoadKey,
   ExpensesInput,
@@ -70,6 +71,7 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
       ref={inputRef}
       type="text"
       inputMode="numeric"
+      enterKeyHint="next"
       value={displayed}
       placeholder="0"
       aria-label={ariaLabel}
@@ -103,6 +105,7 @@ export default function ExpensesStep({
   onOpenMenu,
 }: ExpensesStepProps) {
   const { t } = useTranslation();
+  const mainRef = useRef<HTMLElement>(null);
   const computed = computeExpenses(totalSale, expenses);
   const validRates = sortRatesByPrice(rates.filter((r) => !isEmptyRate(r)));
   const summary = computeClosingSummary(validRates);
@@ -138,7 +141,16 @@ export default function ExpensesStep({
         </div>
       </StepHeader>
 
-      <main className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-36">
+      <main
+        ref={mainRef}
+        onKeyDown={(e) => {
+          if (e.target instanceof HTMLInputElement && isEnterKey(e)) {
+            e.preventDefault();
+            advanceInputFocus(e.target, mainRef.current);
+          }
+        }}
+        className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-36"
+      >
         <article
           data-component-id="card-action"
           data-component-type="card"
@@ -184,6 +196,7 @@ export default function ExpensesStep({
                 step="0.5"
                 min="0"
                 inputMode="decimal"
+                enterKeyHint="next"
                 value={expenses.tripNo}
                 placeholder="0.0"
                 onChange={(e) =>
@@ -387,8 +400,9 @@ export default function ExpensesStep({
           </header>
 
           <div className="grid grid-cols-2 gap-gutter-md">
-            {ROAD_FIELDS.map((key) => {
+            {ROAD_FIELDS.map((key, idx) => {
               const val = expenses[key];
+              const isLast = idx === ROAD_FIELDS.length - 1;
               return (
                 <label key={key} className="flex flex-col gap-gutter-xs">
                   <span
@@ -400,6 +414,7 @@ export default function ExpensesStep({
                   <input
                     type="text"
                     inputMode="numeric"
+                    enterKeyHint={isLast ? 'done' : 'next'}
                     value={val === 0 ? '' : String(val)}
                     placeholder="0"
                     onFocus={(e) => e.currentTarget.select()}
