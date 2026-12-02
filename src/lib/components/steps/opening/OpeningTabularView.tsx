@@ -7,6 +7,7 @@ import {
   sortRatesByPrice,
 } from '../../../calculations.ts';
 import type { Rate } from '../../../types.ts';
+import { isEnterKey } from '../../../keyboard.ts';
 import Icon from '../../ui/Icon.tsx';
 import TicketEntryModal from '../../ui/TicketEntryModal.tsx';
 import RateIssuedEditor from './RateIssuedEditor.tsx';
@@ -273,6 +274,7 @@ export default function OpeningTabularView({
                       }}
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="done"
                       aria-label={`${t('opening.tabularRateHeader')} ${idx + 1}`}
                       aria-invalid={isDuplicate}
                       value={
@@ -297,7 +299,8 @@ export default function OpeningTabularView({
                         setEditingRow(null);
                       }}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
+                        if (isEnterKey(e)) {
+                          e.preventDefault();
                           e.currentTarget.blur();
                         }
                       }}
@@ -374,6 +377,7 @@ export default function OpeningTabularView({
           <RateIssuedEditor
             rate={draftRate}
             autoFocusDirect={draftRate.issuedInputMode === 'direct'}
+            onDone={handleSaveModal}
             onChange={(updater) =>
               setDraftRate((prev) => (prev ? updater(prev) : prev))
             }

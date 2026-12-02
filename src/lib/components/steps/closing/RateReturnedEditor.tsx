@@ -5,6 +5,7 @@ import {
   suggestNextHundred,
 } from '../../../calculations.ts';
 import { fmtINR, parseOptionalDigits } from '../../../format.ts';
+import { isEnterKey } from '../../../keyboard.ts';
 import type { Rate } from '../../../types.ts';
 import Icon from '../../ui/Icon.tsx';
 import TicketModeToggle from '../../ui/TicketModeToggle.tsx';
@@ -13,6 +14,7 @@ type RateReturnedEditorProps = {
   rate: Rate;
   onChange: (updater: (r: Rate) => Rate) => void;
   autoFocusDirect?: boolean;
+  onDone?: () => void;
 };
 
 function getChhitRows(rate: Rate, issued: number) {
@@ -32,6 +34,7 @@ export default function RateReturnedEditor({
   rate,
   onChange,
   autoFocusDirect = false,
+  onDone,
 }: RateReturnedEditorProps) {
   const { t } = useTranslation();
   const rc = rateCalc(rate);
@@ -111,6 +114,7 @@ export default function RateReturnedEditor({
             <input
               type="text"
               inputMode="numeric"
+              enterKeyHint="done"
               autoFocus={autoFocusDirect}
               value={
                 rate.directReturned === '' || rate.directReturned === undefined
@@ -121,6 +125,13 @@ export default function RateReturnedEditor({
               onChange={(e) => {
                 const nextVal = parseOptionalDigits(e.target.value);
                 onChange((r) => ({ ...r, directReturned: nextVal }));
+              }}
+              onKeyDown={(e) => {
+                if (isEnterKey(e)) {
+                  e.preventDefault();
+                  if (onDone) onDone();
+                  else e.currentTarget.blur();
+                }
               }}
               className="w-full min-h-[48px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-lg text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
@@ -203,9 +214,16 @@ export default function RateReturnedEditor({
                       <input
                         type="text"
                         inputMode="numeric"
+                        enterKeyHint="done"
                         value={c.first === '' ? '' : c.first}
                         aria-invalid={rc.exceeded}
                         placeholder={t('opening.enterNo')}
+                        onKeyDown={(e) => {
+                          if (isEnterKey(e)) {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                          }
+                        }}
                         onChange={(e) => {
                           const nextVal = parseOptionalDigits(e.target.value);
                           onChange((r) => {

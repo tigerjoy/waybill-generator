@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatWaybillDate, todayISO } from '../../../format.ts';
+import { advanceInputFocus, isEnterKey } from '../../../keyboard.ts';
 import type { SavedDriver, Step, Trip } from '../../../types.ts';
 import DateRow from '../../shell/DateRow.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
@@ -35,6 +37,7 @@ export default function TripDetailsStep({
   onOpenMenu,
 }: TripDetailsStepProps) {
   const { t } = useTranslation();
+  const mainRef = useRef<HTMLElement>(null);
   const updateField = <K extends keyof Trip>(key: K, value: Trip[K]) => {
     onChangeTrip({ ...trip, [key]: value });
   };
@@ -54,7 +57,16 @@ export default function TripDetailsStep({
         onOpenMenu={onOpenMenu}
       />
 
-      <main className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-28">
+      <main
+        ref={mainRef}
+        onKeyDown={(e) => {
+          if (e.target instanceof HTMLInputElement && isEnterKey(e)) {
+            e.preventDefault();
+            advanceInputFocus(e.target, mainRef.current);
+          }
+        }}
+        className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg pb-28"
+      >
         <article
           data-component-id="card-action"
           data-component-type="card"
@@ -157,6 +169,7 @@ export default function TripDetailsStep({
             <input
               id="driver-license-input"
               type="text"
+              enterKeyHint="next"
               value={trip.driverLicense}
               placeholder={t('trip.driverLicensePlaceholder')}
               onChange={(e) => {
@@ -218,6 +231,7 @@ export default function TripDetailsStep({
                 id="bag-money-input"
                 type="text"
                 inputMode="numeric"
+                enterKeyHint="done"
                 value={trip.bagMoney}
                 placeholder="500"
                 onChange={(e) =>

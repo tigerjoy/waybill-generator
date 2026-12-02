@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
+import { isEnterKey } from '../../../keyboard.ts';
 import Icon from '../../ui/Icon.tsx';
 
 export type SavedOption = { value: string; detail?: string };
@@ -16,6 +17,7 @@ type SavedValueComboboxProps = {
   options: readonly SavedOption[];
   showSave: boolean;
   uppercase?: boolean;
+  enterKeyHint?: InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
   onChange: (next: string) => void;
   onSelect: (option: SavedOption) => void;
   onSave: () => void;
@@ -38,6 +40,7 @@ export default function SavedValueCombobox({
   options,
   showSave,
   uppercase = false,
+  enterKeyHint = 'next',
   onChange,
   onSelect,
   onSave,
@@ -71,6 +74,11 @@ export default function SavedValueCombobox({
     <div
       ref={wrapperRef}
       id={`${id}-wrapper`}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
       className="relative flex flex-col gap-gutter-xs w-full"
     >
       <label htmlFor={id} className="font-label text-label-md text-light-on-surface-variant">
@@ -81,6 +89,7 @@ export default function SavedValueCombobox({
           ref={inputRef}
           id={id}
           type="text"
+          enterKeyHint={enterKeyHint}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={open}
@@ -98,7 +107,7 @@ export default function SavedValueCombobox({
             setOpen(true);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Escape' || isEnterKey(e)) setOpen(false);
           }}
           className={`w-full min-h-[48px] pl-gutter-md pr-12 py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none ${
             uppercase ? 'font-mono text-mono-md uppercase' : ''
@@ -107,6 +116,7 @@ export default function SavedValueCombobox({
         <button
           id={`${id}-toggle`}
           type="button"
+          tabIndex={-1}
           aria-label={showSavedLabel}
           aria-expanded={open}
           aria-controls={`${id}-listbox`}

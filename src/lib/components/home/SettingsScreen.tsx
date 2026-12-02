@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from '../../i18n/languages.ts';
 import { useLanguage } from '../../i18n/useLanguage.ts';
+import { isEnterKey } from '../../keyboard.ts';
 import type { SavedDriver } from '../../types.ts';
 import type { UiMode } from '../../uiMode.ts';
 import TopHeaderBar from '../shell/TopHeaderBar.tsx';
@@ -44,6 +45,7 @@ export default function SettingsScreen({
   const [driverNameDraft, setDriverNameDraft] = useState('');
   const [driverLicenseDraft, setDriverLicenseDraft] = useState('');
   const [conductorDraft, setConductorDraft] = useState('');
+  const driverLicenseInputRef = useRef<HTMLInputElement>(null);
 
   const sortedRates = [...savedRates].sort((a, b) => a - b);
 
@@ -230,28 +232,31 @@ export default function SettingsScreen({
             </p>
           </div>
 
-          <div className="flex gap-gutter-sm">
+          <form
+            className="flex gap-gutter-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAddRate();
+            }}
+          >
             <input
               type="text"
               inputMode="decimal"
+              enterKeyHint="done"
               value={rateDraft}
               placeholder={t('settings.ratePlaceholder')}
               aria-label={t('settings.savedRatesTitle')}
               onChange={(e) => setRateDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleAddRate();
-              }}
               className="flex-1 min-w-0 min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
             <button
-              type="button"
-              onClick={handleAddRate}
+              type="submit"
               className="min-h-[44px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-primary-container transition-colors shrink-0"
             >
               <Icon name="add" className="text-[18px]" />
               <span>{t('settings.addRate')}</span>
             </button>
-          </div>
+          </form>
 
           {sortedRates.length === 0 ? (
             <p className="font-body text-body-md text-light-outline">
@@ -295,40 +300,48 @@ export default function SettingsScreen({
             </p>
           </div>
 
-          <div className="flex flex-col gap-gutter-sm">
+          <form
+            className="flex flex-col gap-gutter-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAddDriver();
+            }}
+          >
             <input
               type="text"
+              enterKeyHint="next"
               value={driverNameDraft}
               placeholder={t('settings.driverNamePlaceholder')}
               aria-label={t('settings.driverNamePlaceholder')}
               onChange={(e) => setDriverNameDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') handleAddDriver();
+                if (isEnterKey(e)) {
+                  e.preventDefault();
+                  driverLicenseInputRef.current?.focus();
+                }
               }}
               className="w-full min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
             <div className="flex gap-gutter-sm">
               <input
+                ref={driverLicenseInputRef}
                 type="text"
+                enterKeyHint="done"
                 value={driverLicenseDraft}
                 placeholder={t('settings.driverLicensePlaceholder')}
                 aria-label={t('settings.driverLicensePlaceholder')}
                 onChange={(e) => setDriverLicenseDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleAddDriver();
-                }}
                 className="flex-1 min-w-0 min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
               />
               <button
-                type="button"
-                onClick={handleAddDriver}
+                type="submit"
                 className="min-h-[44px] px-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-primary-container transition-colors shrink-0"
               >
                 <Icon name="add" className="text-[18px]" />
                 <span>{t('settings.addDriver')}</span>
               </button>
             </div>
-          </div>
+          </form>
 
           {savedDrivers.length === 0 ? (
             <p className="font-body text-body-md text-light-outline">
@@ -381,27 +394,30 @@ export default function SettingsScreen({
             </p>
           </div>
 
-          <div className="flex gap-gutter-sm">
+          <form
+            className="flex gap-gutter-sm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAddConductor();
+            }}
+          >
             <input
               type="text"
+              enterKeyHint="done"
               value={conductorDraft}
               placeholder={t('settings.conductorPlaceholder')}
               aria-label={t('settings.conductorPlaceholder')}
               onChange={(e) => setConductorDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleAddConductor();
-              }}
               className="flex-1 min-w-0 min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
             />
             <button
-              type="button"
-              onClick={handleAddConductor}
+              type="submit"
               className="min-h-[44px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-primary-container transition-colors shrink-0"
             >
               <Icon name="add" className="text-[18px]" />
               <span>{t('settings.addConductor')}</span>
             </button>
-          </div>
+          </form>
 
           {savedConductors.length === 0 ? (
             <p className="font-body text-body-md text-light-outline">

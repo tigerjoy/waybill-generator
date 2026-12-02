@@ -18,6 +18,7 @@ export default function TopHeaderBar({
   badges,
 }: TopHeaderBarProps) {
   const { t } = useTranslation();
+  const isStaging = import.meta.env.VITE_APP_ENV === 'staging';
 
   return (
     <div className="flex items-center justify-between gap-gutter-sm">
@@ -32,12 +33,19 @@ export default function TopHeaderBar({
         </button>
 
         <div className="flex flex-col gap-gutter-xs min-w-0">
-          <span
-            data-design-text-token="label-sm"
-            className="font-label text-label-sm text-light-primary tracking-wider uppercase truncate"
-          >
-            {t('shell.brand')}
-          </span>
+          <div className="flex items-center gap-gutter-xs min-w-0">
+            <span
+              data-design-text-token="label-sm"
+              className="font-label text-label-sm text-light-primary tracking-wider uppercase truncate"
+            >
+              {t('shell.brand')}
+            </span>
+            {isStaging && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-[10px] font-bold tracking-wider uppercase shrink-0">
+                STAGING
+              </span>
+            )}
+          </div>
           <h1
             data-design-text-token="headline-md"
             className="font-headline text-headline-md text-light-on-surface truncate"

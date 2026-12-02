@@ -148,9 +148,22 @@ export default function App() {
           blockAndWarn(issue);
           return;
         }
+        if (activeWaybill.currentStep !== next) {
+          setWaybills((prev) =>
+            prev.map((w) =>
+              w.id === activeWaybill.id
+                ? { ...w, currentStep: next, updatedAt: Date.now() }
+                : w,
+            ),
+          );
+        }
+      } else {
+        setActiveWaybillId(null);
       }
       setRoute(next);
+      window.scrollTo({ top: 0 });
     };
+
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [activeWaybill, blockAndWarn, getRateIssue]);
@@ -200,6 +213,7 @@ export default function App() {
       setRoute('home');
       return;
     }
+    if (route === nextStep) return;
     const issue = getRateIssue(nextStep, activeWaybill.rates);
     if (issue) {
       setValidationIssue(issue);

@@ -30,9 +30,11 @@ import { STEP_KEYS } from './types.ts';
  * Any future bump of STORAGE_VERSION must update this comment with the new
  * version, the exact keys removed, and the exact keys preserved.
  */
+const STORAGE_PREFIX =
+  import.meta.env.VITE_APP_ENV === 'staging' ? 'staging_' : '';
 const STORAGE_VERSION = 4;
-const STATE_KEY = `joymaa_waybill_v${STORAGE_VERSION}`;
-const V3_KEY = 'joymaa_waybill_v3';
+const STATE_KEY = `${STORAGE_PREFIX}joymaa_waybill_v${STORAGE_VERSION}`;
+const V3_KEY = `${STORAGE_PREFIX}joymaa_waybill_v3`;
 const LEGACY_KEYS = [
   'joymaa_waybill_v1',
   'joymaa_waybill_v2',
@@ -169,6 +171,7 @@ export function isWaybillBlank(w: WaybillRecord): boolean {
 }
 
 function purgeLegacyKeys(): void {
+  if (STORAGE_PREFIX) return;
   try {
     for (const key of LEGACY_KEYS) localStorage.removeItem(key);
   } catch {

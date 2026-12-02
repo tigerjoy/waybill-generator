@@ -8,6 +8,7 @@ import {
   rateIssued,
 } from '../../../calculations.ts';
 import { parseOptionalDigits } from '../../../format.ts';
+import { isEnterKey } from '../../../keyboard.ts';
 import { createRatesFromSaved } from '../../../storage.ts';
 import type { Rate, Step } from '../../../types.ts';
 import type { UiMode } from '../../../uiMode.ts';
@@ -246,6 +247,7 @@ export default function OpeningStep({
                             ref={priceInputRef}
                             type="text"
                             inputMode="numeric"
+                            enterKeyHint="done"
                             value={rate.price}
                             aria-label={t('opening.ticketPriceAria')}
                             aria-invalid={isDuplicate}
@@ -255,7 +257,10 @@ export default function OpeningStep({
                               updateRate(rate.id, (r) => ({ ...r, price }));
                             }}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') e.currentTarget.blur();
+                              if (isEnterKey(e)) {
+                                e.preventDefault();
+                                e.currentTarget.blur();
+                              }
                             }}
                             onBlur={() => {
                               if (
