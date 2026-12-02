@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBackHandler } from '../../useBackHandler.ts';
 import type { AppRoute, TopRoute } from '../../types.ts';
 import Icon from '../ui/Icon.tsx';
 
@@ -20,6 +21,8 @@ export default function NavDrawer({
   onNavigateTop,
 }: NavDrawerProps) {
   const { t } = useTranslation();
+
+  useBackHandler(open, onClose);
 
   useEffect(() => {
     if (!open) return;

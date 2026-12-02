@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   computeClosingSummary,
@@ -29,6 +29,7 @@ import {
   loadStore,
   persistStore,
 } from './lib/storage.ts';
+import { runTopBackHandler } from './lib/useBackHandler.ts';
 import {
   STEP_KEYS,
   TOP_ROUTES,
@@ -42,6 +43,42 @@ import {
   type Trip,
   type WaybillRecord,
 } from './lib/types.ts';
+
+type AppHistoryState = {
+  __waybillApp: true;
+  kind: 'guard' | 'route';
+  route: AppRoute;
+  gen: number;
+  idx: number;
+};
+
+function readHistoryState(raw: unknown): AppHistoryState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as Partial<AppHistoryState>;
+  if (candidate.__waybillApp !== true) return null;
+  if (candidate.kind !== 'guard' && candidate.kind !== 'route') return null;
+  if (typeof candidate.gen !== 'number' || typeof candidate.idx !== 'number') {
+    return null;
+  }
+  return candidate as AppHistoryState;
+}
+
+function buildHistoryState(
+  kind: 'guard' | 'route',
+  route: AppRoute,
+  gen: number,
+  idx: number,
+): AppHistoryState {
+  return { __waybillApp: true, kind, route, gen, idx };
+}
+
+function replaceRouteEntry(route: AppRoute, gen: number, idx: number): void {
+  window.history.replaceState(
+    buildHistoryState('route', route, gen, Math.max(1, idx)),
+    '',
+    `#/${route}`,
+  );
+}
 
 function isStepRoute(route: AppRoute): route is Step {
   return (STEP_KEYS as readonly string[]).includes(route);
@@ -93,9 +130,81 @@ export default function App() {
   const [validationIssue, setValidationIssue] = useState<
     'missing' | 'duplicate' | 'exceeded' | null
   >(null);
+  const [exitToastOpen, setExitToastOpen] = useState(false);
 
   const activeWaybill =
     waybills.find((w) => w.id === activeWaybillId) ?? null;
+
+  const initialHistoryState = readHistoryState(window.history.state);
+  const historyGenRef = useRef<number>(initialHistoryState?.gen ?? 1);
+  const historyIdxRef = useRef<number>(initialHistoryState?.idx ?? 1);
+  const exitTimerRef = useRef<number | null>(null);
+  const unwindingToGuardRef = useRef(false);
+  const routeRef = useRef<AppRoute>(route);
+  routeRef.current = route;
+  const activeWaybillRef = useRef<WaybillRecord | null>(activeWaybill);
+  activeWaybillRef.current = activeWaybill;
+
+  const clearExitToast = useCallback(() => {
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    setExitToastOpen(false);
+  }, []);
+
+  const pushRoute = useCallback(
+    (nextRoute: AppRoute, gen: number) => {
+      clearExitToast();
+      const currentState = readHistoryState(window.history.state);
+      if (currentState?.kind === 'guard' && nextRoute !== 'home') {
+        window.history.pushState(
+          buildHistoryState('route', 'home', gen, 1),
+          '',
+          '#/home',
+        );
+        historyIdxRef.current = 1;
+      }
+      const nextIdx = Math.max(0, historyIdxRef.current) + 1;
+      historyIdxRef.current = nextIdx;
+      window.history.pushState(
+        buildHistoryState('route', nextRoute, gen, nextIdx),
+        '',
+        `#/${nextRoute}`,
+      );
+    },
+    [clearExitToast],
+  );
+
+  const armExitPrompt = useCallback(() => {
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+    }
+    setExitToastOpen(true);
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null;
+      setExitToastOpen(false);
+      if (
+        routeRef.current === 'home' &&
+        readHistoryState(window.history.state)?.kind === 'guard'
+      ) {
+        historyIdxRef.current = 1;
+        window.history.pushState(
+          buildHistoryState('route', 'home', historyGenRef.current, 1),
+          '',
+          '#/home',
+        );
+      }
+    }, 2000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+      }
+    };
+  }, []);
 
   /** Block advancing past Opening with invalid rates, or past Closing with exceeded returns. */
   const getRateIssue = useCallback(
@@ -115,12 +224,9 @@ export default function App() {
 
   const blockAndWarn = useCallback((issue: 'missing' | 'duplicate' | 'exceeded') => {
     const fallbackStep: Step = issue === 'exceeded' ? 'closing' : 'opening';
-    const fallbackHash = `#/${fallbackStep}`;
     setRoute(fallbackStep);
     setValidationIssue(issue);
-    if (window.location.hash !== fallbackHash) {
-      window.location.hash = fallbackHash;
-    }
+    replaceRouteEntry(fallbackStep, historyGenRef.current, historyIdxRef.current);
   }, []);
 
   useEffect(() => {
@@ -128,37 +234,153 @@ export default function App() {
     document.title = t('app.title');
   }, [language, t]);
 
+  // Seed a root guard entry beneath the initial route so Back never exits unexpectedly.
   useEffect(() => {
-    const targetHash = `#/${route}`;
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
+    const existing = readHistoryState(window.history.state);
+    if (!existing || existing.kind === 'guard') {
+      const gen = historyGenRef.current;
+      window.history.replaceState(
+        buildHistoryState('guard', 'home', gen, 0),
+        '',
+        '#/home',
+      );
+      historyIdxRef.current = 0;
+      pushRoute('home', gen);
+      if (routeRef.current !== 'home') {
+        pushRoute(routeRef.current, gen);
+      }
+    } else if (existing.route !== routeRef.current) {
+      replaceRouteEntry(routeRef.current, historyGenRef.current, existing.idx);
     }
-  }, [route]);
+  }, [pushRoute]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const next = parseRouteFromHash(window.location.hash);
-      if (isStepRoute(next)) {
-        if (!activeWaybill) {
-          setRoute('home');
+    const onPopState = (event: PopStateEvent) => {
+      const current = routeRef.current;
+      const currentGen = historyGenRef.current;
+      const incoming = readHistoryState(event.state);
+
+      if (incoming) {
+        historyIdxRef.current = incoming.idx;
+      }
+
+      if (runTopBackHandler()) {
+        pushRoute(current, currentGen);
+        return;
+      }
+
+      if (incoming?.kind === 'guard') {
+        if (unwindingToGuardRef.current) {
+          unwindingToGuardRef.current = false;
+          armExitPrompt();
           return;
         }
-        const issue = getRateIssue(next, activeWaybill.rates);
+        if (current === 'home') {
+          armExitPrompt();
+          return;
+        }
+        const waybill = activeWaybillRef.current;
+        if (
+          isStepRoute(current) &&
+          waybill &&
+          waybill.status === 'incomplete' &&
+          isWaybillBlank(waybill)
+        ) {
+          pushRoute(current, currentGen);
+          setPendingLeaveRoute('home');
+          return;
+        }
+        if (isStepRoute(current)) {
+          setActiveWaybillId(null);
+        }
+        setRoute('home');
+        pushRoute('home', currentGen);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (incoming && incoming.gen < currentGen) {
+        if (current === 'home') {
+          if (!unwindingToGuardRef.current && incoming.idx > 0) {
+            unwindingToGuardRef.current = true;
+            window.history.go(-incoming.idx);
+            return;
+          }
+          armExitPrompt();
+          return;
+        }
+        if (isStepRoute(current)) {
+          setActiveWaybillId(null);
+        }
+        setRoute('home');
+        replaceRouteEntry('home', currentGen, incoming.idx);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      clearExitToast();
+      const next: AppRoute = incoming
+        ? incoming.route
+        : parseRouteFromHash(window.location.hash);
+      const waybill = activeWaybillRef.current;
+
+      if (isStepRoute(current) && !isStepRoute(next)) {
+        if (
+          waybill &&
+          waybill.status === 'incomplete' &&
+          isWaybillBlank(waybill)
+        ) {
+          pushRoute(current, currentGen);
+          setPendingLeaveRoute(next);
+          return;
+        }
+        setActiveWaybillId(null);
+        if (!incoming) replaceRouteEntry(next, currentGen, historyIdxRef.current);
+        setRoute(next);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (isStepRoute(next)) {
+        if (!waybill) {
+          setRoute('home');
+          replaceRouteEntry('home', currentGen, historyIdxRef.current);
+          return;
+        }
+        const issue = getRateIssue(next, waybill.rates);
         if (issue) {
           blockAndWarn(issue);
           return;
         }
+        if (waybill.currentStep !== next) {
+          setWaybills((prev) =>
+            prev.map((w) =>
+              w.id === waybill.id
+                ? { ...w, currentStep: next, updatedAt: Date.now() }
+                : w,
+            ),
+          );
+        }
+        if (!incoming) replaceRouteEntry(next, currentGen, historyIdxRef.current);
+        setRoute(next);
+        window.scrollTo({ top: 0 });
+        return;
       }
+
+      if (!incoming) replaceRouteEntry(next, currentGen, historyIdxRef.current);
       setRoute(next);
+      window.scrollTo({ top: 0 });
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [activeWaybill, blockAndWarn, getRateIssue]);
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [armExitPrompt, blockAndWarn, clearExitToast, getRateIssue, pushRoute]);
 
   useEffect(() => {
     if (!isStepRoute(route)) return;
     if (!activeWaybill) {
       setRoute('home');
+      replaceRouteEntry('home', historyGenRef.current, historyIdxRef.current);
       return;
     }
     const issue = getRateIssue(route, activeWaybill.rates);
@@ -198,8 +420,10 @@ export default function App() {
   const navigateStep = (nextStep: Step) => {
     if (!activeWaybill) {
       setRoute('home');
+      replaceRouteEntry('home', historyGenRef.current, historyIdxRef.current);
       return;
     }
+    if (route === nextStep) return;
     const issue = getRateIssue(nextStep, activeWaybill.rates);
     if (issue) {
       setValidationIssue(issue);
@@ -211,6 +435,7 @@ export default function App() {
       updatedAt: Date.now(),
     }));
     setRoute(nextStep);
+    pushRoute(nextStep, historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -230,6 +455,7 @@ export default function App() {
       completedAt: now,
     }));
     setRoute('final');
+    pushRoute('final', historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -237,9 +463,15 @@ export default function App() {
     if (discardBlankId) {
       setWaybills((prev) => prev.filter((w) => w.id !== discardBlankId));
     }
+    const leavingStep = isStepRoute(route);
     setActiveWaybillId(null);
     setPendingLeaveRoute(null);
+    if (route === target) return;
+    if (leavingStep || target === 'home') {
+      historyGenRef.current += 1;
+    }
     setRoute(target);
+    pushRoute(target, historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -261,6 +493,7 @@ export default function App() {
     setWaybills((prev) => [fresh, ...prev]);
     setActiveWaybillId(fresh.id);
     setRoute('trip');
+    pushRoute('trip', historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -278,6 +511,7 @@ export default function App() {
     }
     setActiveWaybillId(found.id);
     setRoute(found.currentStep);
+    pushRoute(found.currentStep, historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -286,6 +520,7 @@ export default function App() {
     if (!found) return;
     setActiveWaybillId(found.id);
     setRoute('final');
+    pushRoute('final', historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -294,6 +529,7 @@ export default function App() {
     if (!found) return;
     setActiveWaybillId(found.id);
     setRoute('trip');
+    pushRoute('trip', historyGenRef.current);
     window.scrollTo({ top: 0 });
   };
 
@@ -546,6 +782,16 @@ export default function App() {
         }
         onClose={() => setValidationIssue(null)}
       />
+
+      {exitToastOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none rounded-full bg-light-on-surface text-light-surface px-gutter-lg py-gutter-sm shadow-lg font-label text-label-md whitespace-nowrap"
+        >
+          {t('home.pressBackToExit')}
+        </div>
+      )}
     </AppShell>
   );
 }

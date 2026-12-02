@@ -1,3 +1,4 @@
+import { useBackHandler } from '../../useBackHandler.ts';
 import Icon from './Icon.tsx';
 
 type ValidationModalProps = {
@@ -16,6 +17,8 @@ export default function ValidationModal({
   actionLabel,
   onClose,
 }: ValidationModalProps) {
+  useBackHandler(open, onClose);
+
   if (!open) return null;
 
   return (
