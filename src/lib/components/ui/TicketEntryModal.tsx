@@ -1,7 +1,20 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBackHandler } from '../../useBackHandler.ts';
 import Icon from './Icon.tsx';
+
+type ViewportRect = {
+  top: number;
+  height: number;
+};
+
+function readVisualViewport(): ViewportRect | null {
+  if (typeof window === 'undefined' || !window.visualViewport) return null;
+  return {
+    top: window.visualViewport.offsetTop,
+    height: window.visualViewport.height,
+  };
+}
 
 type TicketEntryModalProps = {
   open: boolean;
@@ -22,6 +35,7 @@ export default function TicketEntryModal({
   children,
 }: TicketEntryModalProps) {
   const { t } = useTranslation();
+  const [viewportRect, setViewportRect] = useState<ViewportRect | null>(null);
 
   useBackHandler(open, onCancel);
 
@@ -34,11 +48,35 @@ export default function TicketEntryModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onCancel]);
 
+  useEffect(() => {
+    if (!open) {
+      setViewportRect(null);
+      return;
+    }
+
+    const syncViewport = () => setViewportRect(readVisualViewport());
+    syncViewport();
+
+    const vv = window.visualViewport;
+    if (!vv) return;
+    vv.addEventListener('resize', syncViewport);
+    vv.addEventListener('scroll', syncViewport);
+    return () => {
+      vv.removeEventListener('resize', syncViewport);
+      vv.removeEventListener('scroll', syncViewport);
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 px-page-margin py-gutter-lg"
+      className="fixed left-0 right-0 z-50 flex items-center justify-center bg-black/45 px-page-margin py-gutter-md overscroll-contain"
+      style={
+        viewportRect
+          ? { top: `${viewportRect.top}px`, height: `${viewportRect.height}px` }
+          : { top: 0, bottom: 0 }
+      }
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel();
@@ -48,7 +86,15 @@ export default function TicketEntryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="ticket-entry-modal-title"
-        className="w-full max-w-md max-h-[88vh] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-xl flex flex-col overflow-hidden"
+        className="w-full max-w-md max-h-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-xl flex flex-col overflow-hidden"
+        onFocusCapture={(e) => {
+          const target = e.target;
+          if (target instanceof HTMLElement) {
+            requestAnimationFrame(() => {
+              target.scrollIntoView({ block: 'nearest' });
+            });
+          }
+        }}
       >
         <header className="px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface flex items-center justify-between gap-gutter-sm shrink-0">
           <div className="flex items-center gap-gutter-sm min-w-0">
