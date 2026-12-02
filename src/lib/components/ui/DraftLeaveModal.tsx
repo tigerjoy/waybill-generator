@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useBackHandler } from '../../useBackHandler.ts';
 import Icon from './Icon.tsx';
 
 type DraftLeaveModalProps = {
@@ -17,8 +16,6 @@ export default function DraftLeaveModal({
   onSaveDraft,
 }: DraftLeaveModalProps) {
   const { t } = useTranslation();
-
-  useBackHandler(open, onCancel);
 
   if (!open) return null;
 

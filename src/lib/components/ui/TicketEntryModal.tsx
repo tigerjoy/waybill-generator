@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useBackHandler } from '../../useBackHandler.ts';
 import Icon from './Icon.tsx';
 
 type ViewportRect = {
@@ -36,8 +35,6 @@ export default function TicketEntryModal({
 }: TicketEntryModalProps) {
   const { t } = useTranslation();
   const [viewportRect, setViewportRect] = useState<ViewportRect | null>(null);
-
-  useBackHandler(open, onCancel);
 
   useEffect(() => {
     if (!open) return;

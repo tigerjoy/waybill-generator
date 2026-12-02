@@ -41,7 +41,6 @@ export const en = {
     confirmDeleteBody:
       'This incomplete draft will be removed permanently. Your saved buses, staff, and ticket rates will remain.',
     confirmDeleteAction: 'Delete draft',
-    pressBackToExit: 'Press back again to exit',
   },
   draft: {
     leaveTitle: 'Empty way bill draft',
