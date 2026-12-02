@@ -28,6 +28,7 @@ type OpeningStepProps = {
   onChangeRates: (next: Rate[]) => void;
   onSaveRate: (price: number) => void;
   onNavigate: (step: Step) => void;
+  onOpenMenu: () => void;
 };
 
 export default function OpeningStep({
@@ -38,6 +39,7 @@ export default function OpeningStep({
   onChangeRates,
   onSaveRate,
   onNavigate,
+  onOpenMenu,
 }: OpeningStepProps) {
   const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(
@@ -95,6 +97,7 @@ export default function OpeningStep({
         title={t('opening.title')}
         currentStep="opening"
         onNavigate={onNavigate}
+        onOpenMenu={onOpenMenu}
         badges={
           <StatusPill
             variant="secondary"

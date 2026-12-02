@@ -25,6 +25,7 @@ type ClosingStepProps = {
   uiMode: UiMode;
   onChangeRates: (next: Rate[]) => void;
   onNavigate: (step: Step) => void;
+  onOpenMenu: () => void;
 };
 
 export default function ClosingStep({
@@ -33,6 +34,7 @@ export default function ClosingStep({
   uiMode,
   onChangeRates,
   onNavigate,
+  onOpenMenu,
 }: ClosingStepProps) {
   const { t } = useTranslation();
   // Display order is always cheapest-first; storage order stays newest-first.
@@ -53,6 +55,7 @@ export default function ClosingStep({
         title={t('closing.title')}
         currentStep="closing"
         onNavigate={onNavigate}
+        onOpenMenu={onOpenMenu}
         badges={
           <StatusPill
             variant="secondary"

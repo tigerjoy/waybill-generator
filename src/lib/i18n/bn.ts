@@ -20,6 +20,64 @@ export const bn: SameShape<typeof en> = {
     done: 'সম্পন্ন',
     save: 'সংরক্ষণ করুন',
     cancel: 'বাতিল করুন',
+    delete: 'মুছুন',
+  },
+  nav: {
+    openMenu: 'নেভিগেশন মেনু খুলুন',
+    closeMenu: 'নেভিগেশন মেনু বন্ধ করুন',
+    menuTitle: 'মেনু',
+    home: 'হোম',
+    pastWaybills: 'পূর্ববর্তী ওয়েবিল',
+    settings: 'সেটিংস',
+    backToHome: 'হোমে ফিরুন',
+  },
+  home: {
+    title: 'দৈনিক ওয়েবিল',
+    createWaybill: 'নতুন ওয়েবিল তৈরি করুন',
+    createSubtitle: 'নতুন ট্রিপ ও টিকিটের হিসাব শুরু করুন',
+    incompleteTitle: 'অসম্পূর্ণ ওয়েবিল',
+    incompleteEmpty: 'এই মুহূর্তে কোনো অসম্পূর্ণ ওয়েবিল নেই।',
+    resume: 'চালিয়ে যান',
+    busUnset: 'বাস নম্বর দেওয়া হয়নি',
+    driverLabel: 'ড্রাইভার: {{name}}',
+    confirmDeleteTitle: 'অসম্পূর্ণ ওয়েবিল মুছবেন?',
+    confirmDeleteBody:
+      'এই অসম্পূর্ণ খসড়াটি স্থায়ীভাবে মুছে যাবে। আপনার সংরক্ষিত বাস, কর্মী এবং রেট থেকে যাবে।',
+    confirmDeleteAction: 'খসড়া মুছুন',
+  },
+  draft: {
+    leaveTitle: 'খালি ওয়েবিল খসড়া',
+    leaveBody:
+      'এখনো কোনো ট্রিপ বা টিকিটের তথ্য লেখা হয়নি। আপনি কি এটি পরে শেষ করার জন্য খসড়া হিসেবে রাখতে চান নাকি বাতিল করতে চান?',
+    discard: 'বাতিল করুন',
+    saveDraft: 'খসড়া রাখুন',
+  },
+  past: {
+    title: 'পূর্ববর্তী ওয়েবিল',
+    empty: 'এখনো কোনো সম্পূর্ণ ওয়েবিল নেই।',
+    emptyHint: 'ওয়েবিল তৈরি করুন ক্লিক করলে সম্পূর্ণ ওয়েবিল এখানে দেখা যাবে।',
+    view: 'দেখুন',
+    totalSale: 'মোট বিক্রয়',
+    cashInHand: 'হাতে নগদ',
+    tripsCount: '{{value}} ট্রিপ',
+    confirmDeleteTitle: 'সম্পূর্ণ ওয়েবিল মুছবেন?',
+    confirmDeleteBody:
+      'এই সম্পূর্ণ ওয়েবিল রেকর্ডটি এই ডিভাইস থেকে স্থায়ীভাবে মুছে যাবে।',
+    confirmDeleteAction: 'রেকর্ড মুছুন',
+  },
+  settings: {
+    title: 'সেটিংস',
+    uiModeTitle: 'টিকিট এন্ট্রি ভিউ',
+    uiModeDescription:
+      'ওয়েবিল তৈরির সময় ওপেনিং এবং ক্লোজিং স্ক্রিন কীভাবে দেখাবে তা বেছে নিন।',
+    tabularLabel: 'টেবিল ফর্ম (কাগজের ধরন)',
+    tabularDescription:
+      'পরিচিত কাগজের ওয়েবিল টেবিল ও পপ-আপ মোডালে টিকিট এন্ট্রি দেখায়।',
+    presentLabel: 'কার্ড ভিউ (ক্লাসিক)',
+    presentDescription:
+      'বান্ডিল অনুযায়ী টিকিট এন্ট্রির জন্য প্রসারণযোগ্য রেট কার্ড দেখায়।',
+    languageTitle: 'ভাষা',
+    languageDescription: 'আপনার পছন্দের ভাষা নির্বাচন করুন।',
   },
   step: {
     progress: 'ধাপ {{current}} / {{total}}',

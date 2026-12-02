@@ -17,6 +17,64 @@ export const en = {
     done: 'Done',
     save: 'Save',
     cancel: 'Cancel',
+    delete: 'Delete',
+  },
+  nav: {
+    openMenu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu',
+    menuTitle: 'Menu',
+    home: 'Home',
+    pastWaybills: 'Past Waybills',
+    settings: 'Settings',
+    backToHome: 'Back to Home',
+  },
+  home: {
+    title: 'Daily Way Bills',
+    createWaybill: 'Create Way Bill',
+    createSubtitle: 'Start a new daily trip & ticket sheet',
+    incompleteTitle: 'Incomplete Way Bills',
+    incompleteEmpty: 'No incomplete way bills right now.',
+    resume: 'Resume',
+    busUnset: 'Bus not entered',
+    driverLabel: 'Driver: {{name}}',
+    confirmDeleteTitle: 'Delete incomplete way bill?',
+    confirmDeleteBody:
+      'This incomplete draft will be removed permanently. Your saved buses, staff, and ticket rates will remain.',
+    confirmDeleteAction: 'Delete draft',
+  },
+  draft: {
+    leaveTitle: 'Empty way bill draft',
+    leaveBody:
+      'No trip or ticket details have been entered yet. Would you like to keep this draft to finish later or discard it?',
+    discard: 'Discard',
+    saveDraft: 'Save Draft',
+  },
+  past: {
+    title: 'Past Waybills',
+    empty: 'No completed way bills yet.',
+    emptyHint: 'Completed way bills appear here once you click Generate Way Bill.',
+    view: 'View',
+    totalSale: 'Total Sale',
+    cashInHand: 'Cash in Hand',
+    tripsCount: '{{value}} trips',
+    confirmDeleteTitle: 'Delete completed way bill?',
+    confirmDeleteBody:
+      'This completed way bill record will be permanently deleted from this device.',
+    confirmDeleteAction: 'Delete record',
+  },
+  settings: {
+    title: 'Settings',
+    uiModeTitle: 'Ticket Entry View',
+    uiModeDescription:
+      'Choose how Opening and Closing screens are displayed when creating a way bill.',
+    tabularLabel: 'Tabular Form (Paper Layout)',
+    tabularDescription:
+      'Shows the familiar paper waybill table with modal ticket entry.',
+    presentLabel: 'Card View (Classic)',
+    presentDescription:
+      'Shows expandable rate cards for bundle-by-bundle ticket entry.',
+    languageTitle: 'Language',
+    languageDescription: 'Choose your preferred display language.',
   },
   step: {
     progress: 'Step {{current}}/{{total}}',
