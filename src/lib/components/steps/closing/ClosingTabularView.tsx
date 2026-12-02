@@ -234,6 +234,7 @@ export default function ClosingTabularView({
           <RateReturnedEditor
             rate={draftRate}
             autoFocusDirect={draftRate.returnedInputMode === 'direct'}
+            onDone={handleSaveModal}
             onChange={(updater) =>
               setDraftRate((prev) => (prev ? updater(prev) : prev))
             }
