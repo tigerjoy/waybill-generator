@@ -13,7 +13,6 @@ import RateIssuedEditor from './RateIssuedEditor.tsx';
 
 type OpeningTabularViewProps = {
   rates: Rate[];
-  savedRates: number[];
   onChangeRates: (next: Rate[]) => void;
   onSaveRate: (price: number) => void;
 };
@@ -51,12 +50,10 @@ function buildInitialSlots(rates: Rate[]): Array<string | null> {
  */
 export default function OpeningTabularView({
   rates,
-  savedRates,
   onChangeRates,
   onSaveRate,
 }: OpeningTabularViewProps) {
   const { t } = useTranslation();
-  const didPrefillRef = useRef(false);
   const rateInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const shakeTimerRef = useRef<number | null>(null);
 
@@ -70,36 +67,6 @@ export default function OpeningTabularView({
 
   const [modalRateId, setModalRateId] = useState<string | null>(null);
   const [draftRate, setDraftRate] = useState<Rate | null>(null);
-
-  // Prefill from savedRates in ascending order once when starting a blank waybill.
-  useEffect(() => {
-    if (didPrefillRef.current) return;
-    didPrefillRef.current = true;
-
-    const nonEmpty = rates.filter((r) => !isEmptyRate(r));
-    if (nonEmpty.length === 0 && savedRates.length > 0) {
-      const uniqueSorted = [...new Set(savedRates)]
-        .filter((p) => Number.isFinite(p) && p > 0)
-        .sort((a, b) => a - b);
-
-      if (uniqueSorted.length > 0) {
-        const base = Date.now();
-        const prefilled: Rate[] = uniqueSorted.map((price, idx) => ({
-          id: `r${base}_${idx}`,
-          price,
-          bundles: [],
-          returnedFullCount: 0,
-          returnedChhits: [],
-        }));
-        onChangeRates(prefilled);
-        const nextSlots: Array<string | null> = prefilled.map((r) => r.id);
-        while (nextSlots.length < Math.max(MIN_ROWS, prefilled.length)) {
-          nextSlots.push(null);
-        }
-        setSlots(nextSlots);
-      }
-    }
-  }, [rates, savedRates, onChangeRates]);
 
   // Keep slots synced if rates are updated externally (e.g. mode switch).
   useEffect(() => {

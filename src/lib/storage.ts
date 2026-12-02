@@ -91,7 +91,24 @@ export function createEmptyExpenses(shares?: SavedShares): ExpensesInput {
   };
 }
 
-export function createWaybillRecord(shares: SavedShares): WaybillRecord {
+export function createRatesFromSaved(savedRates: number[]): Rate[] {
+  const uniqueSorted = [...new Set(savedRates)]
+    .filter((p) => Number.isFinite(p) && p > 0)
+    .sort((a, b) => a - b);
+  const stamp = Date.now();
+  return uniqueSorted.map((price, idx) => ({
+    id: `r${stamp}-${idx}`,
+    price,
+    bundles: [],
+    returnedFullCount: 0,
+    returnedChhits: [],
+  }));
+}
+
+export function createWaybillRecord(
+  shares: SavedShares,
+  savedRates: number[] = [],
+): WaybillRecord {
   const rand = Math.random().toString(36).slice(2, 6);
   return {
     id: `wb_${Date.now()}_${rand}`,
@@ -99,7 +116,7 @@ export function createWaybillRecord(shares: SavedShares): WaybillRecord {
     currentStep: 'trip',
     updatedAt: Date.now(),
     trip: createEmptyTrip(),
-    rates: [],
+    rates: createRatesFromSaved(savedRates),
     expenses: createEmptyExpenses(shares),
   };
 }

@@ -23,6 +23,7 @@ import TripDetailsStep from './lib/components/steps/trip/TripDetailsStep.tsx';
 import DraftLeaveModal from './lib/components/ui/DraftLeaveModal.tsx';
 import ValidationModal from './lib/components/ui/ValidationModal.tsx';
 import {
+  createRatesFromSaved,
   createWaybillRecord,
   isWaybillBlank,
   loadStore,
@@ -256,7 +257,7 @@ export default function App() {
   };
 
   const handleCreateWaybill = () => {
-    const fresh = createWaybillRecord(shares);
+    const fresh = createWaybillRecord(shares, savedRates);
     setWaybills((prev) => [fresh, ...prev]);
     setActiveWaybillId(fresh.id);
     setRoute('trip');
@@ -266,6 +267,15 @@ export default function App() {
   const handleResumeWaybill = (id: string) => {
     const found = waybills.find((w) => w.id === id);
     if (!found) return;
+    if (
+      found.rates.every((r) => isEmptyRate(r)) &&
+      savedRates.length > 0
+    ) {
+      const prefilled = createRatesFromSaved(savedRates);
+      setWaybills((prev) =>
+        prev.map((w) => (w.id === id ? { ...w, rates: prefilled } : w)),
+      );
+    }
     setActiveWaybillId(found.id);
     setRoute(found.currentStep);
     window.scrollTo({ top: 0 });

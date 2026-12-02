@@ -8,6 +8,7 @@ import {
   rateIssued,
 } from '../../../calculations.ts';
 import { parseOptionalDigits } from '../../../format.ts';
+import { createRatesFromSaved } from '../../../storage.ts';
 import type { Rate, Step } from '../../../types.ts';
 import type { UiMode } from '../../../uiMode.ts';
 import DateRow from '../../shell/DateRow.tsx';
@@ -47,6 +48,22 @@ export default function OpeningStep({
   );
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const priceInputRef = useRef<HTMLInputElement | null>(null);
+  const didPrefillRef = useRef(false);
+
+  // Prefill from savedRates once if arriving at Opening with no rates yet.
+  useEffect(() => {
+    if (didPrefillRef.current) return;
+    didPrefillRef.current = true;
+
+    const nonEmpty = rates.filter((r) => !isEmptyRate(r));
+    if (nonEmpty.length === 0 && savedRates.length > 0) {
+      const prefilled = createRatesFromSaved(savedRates);
+      if (prefilled.length > 0) {
+        onChangeRates(prefilled);
+        setActiveId((prev) => prev ?? prefilled[0].id);
+      }
+    }
+  }, [rates, savedRates, onChangeRates]);
 
   useEffect(() => {
     if (editingPriceId) {
@@ -132,7 +149,6 @@ export default function OpeningStep({
         {uiMode === 'tabular' ? (
           <OpeningTabularView
             rates={rates}
-            savedRates={savedRates}
             onChangeRates={onChangeRates}
             onSaveRate={onSaveRate}
           />
