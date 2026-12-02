@@ -78,6 +78,25 @@ export const bn: SameShape<typeof en> = {
       'বান্ডিল অনুযায়ী টিকিট এন্ট্রির জন্য প্রসারণযোগ্য রেট কার্ড দেখায়।',
     languageTitle: 'ভাষা',
     languageDescription: 'আপনার পছন্দের ভাষা নির্বাচন করুন।',
+    savedRatesTitle: 'সংরক্ষিত টিকিট রেট',
+    savedRatesDescription:
+      'নতুন ওয়েবিল তৈরি করলে এখানে থাকা রেটগুলো স্বয়ংক্রিয়ভাবে বসে যাবে।',
+    ratePlaceholder: 'যেমন: 25',
+    addRate: 'যোগ করুন',
+    removeRateAria: '₹{{value}} রেট মুছুন',
+    savedDriversTitle: 'সংরক্ষিত ড্রাইভার ও লাইসেন্স',
+    savedDriversDescription:
+      'ট্রিপের বিবরণে দ্রুত ড্রাইভার ও তাদের লাইসেন্স নম্বর বেছে নিন।',
+    driverNamePlaceholder: 'ড্রাইভারের নাম',
+    driverLicensePlaceholder: 'লাইসেন্স নং (ঐচ্ছিক)',
+    addDriver: 'ড্রাইভার যোগ করুন',
+    removeDriverAria: 'ড্রাইভার {{name}} মুছুন',
+    savedConductorsTitle: 'সংরক্ষিত কন্ডাক্টর',
+    savedConductorsDescription:
+      'ট্রিপের বিবরণে দ্রুত কন্ডাক্টরের নাম বেছে নিন।',
+    conductorPlaceholder: 'কন্ডাক্টরের নাম',
+    addConductor: 'যোগ করুন',
+    removeConductorAria: 'কন্ডাক্টর {{name}} মুছুন',
   },
   step: {
     progress: 'ধাপ {{current}} / {{total}}',

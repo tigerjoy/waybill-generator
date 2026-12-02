@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from '../../i18n/languages.ts';
 import { useLanguage } from '../../i18n/useLanguage.ts';
+import type { SavedDriver } from '../../types.ts';
 import type { UiMode } from '../../uiMode.ts';
 import TopHeaderBar from '../shell/TopHeaderBar.tsx';
 import Icon from '../ui/Icon.tsx';
@@ -9,16 +11,64 @@ type SettingsScreenProps = {
   uiMode: UiMode;
   onChangeUiMode: (next: UiMode) => void;
   onOpenMenu: () => void;
+  savedRates: number[];
+  onSaveRate: (price: number) => void;
+  onDeleteRate: (price: number) => void;
+  savedDrivers: SavedDriver[];
+  onSaveDriver: (driver: SavedDriver) => void;
+  onDeleteDriver: (name: string) => void;
+  savedConductors: string[];
+  onSaveConductor: (name: string) => void;
+  onDeleteConductor: (name: string) => void;
 };
 
-/** App settings screen for Ticket Entry View (Tabular vs Card) and Language. */
+/** App settings screen for view mode, language, and saved way bill presets. */
 export default function SettingsScreen({
   uiMode,
   onChangeUiMode,
   onOpenMenu,
+  savedRates,
+  onSaveRate,
+  onDeleteRate,
+  savedDrivers,
+  onSaveDriver,
+  onDeleteDriver,
+  savedConductors,
+  onSaveConductor,
+  onDeleteConductor,
 }: SettingsScreenProps) {
   const { t } = useTranslation();
   const { language, setLanguage } = useLanguage();
+
+  const [rateDraft, setRateDraft] = useState('');
+  const [driverNameDraft, setDriverNameDraft] = useState('');
+  const [driverLicenseDraft, setDriverLicenseDraft] = useState('');
+  const [conductorDraft, setConductorDraft] = useState('');
+
+  const sortedRates = [...savedRates].sort((a, b) => a - b);
+
+  const handleAddRate = () => {
+    const cleaned = rateDraft.replace(/[^\d.]/g, '');
+    const parsed = parseFloat(cleaned);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    onSaveRate(parsed);
+    setRateDraft('');
+  };
+
+  const handleAddDriver = () => {
+    const name = driverNameDraft.trim();
+    if (!name) return;
+    onSaveDriver({ name, license: driverLicenseDraft.trim() });
+    setDriverNameDraft('');
+    setDriverLicenseDraft('');
+  };
+
+  const handleAddConductor = () => {
+    const name = conductorDraft.trim();
+    if (!name) return;
+    onSaveConductor(name);
+    setConductorDraft('');
+  };
 
   const viewOptions: ReadonlyArray<{
     mode: UiMode;
@@ -63,7 +113,11 @@ export default function SettingsScreen({
             </p>
           </div>
 
-          <div role="radiogroup" aria-label={t('settings.uiModeTitle')} className="flex flex-col gap-gutter-sm">
+          <div
+            role="radiogroup"
+            aria-label={t('settings.uiModeTitle')}
+            className="flex flex-col gap-gutter-sm"
+          >
             {viewOptions.map((opt) => {
               const selected = uiMode === opt.mode;
               return (
@@ -153,13 +207,228 @@ export default function SettingsScreen({
                   }`}
                 >
                   {selected && <Icon name="check" className="text-[18px]" />}
-                  <span>
-                    {item.code === 'en' ? 'English' : 'বাংলা'}
-                  </span>
+                  <span>{item.code === 'en' ? 'English' : 'বাংলা'}</span>
                 </button>
               );
             })}
           </div>
+        </article>
+
+        <article className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
+          <div className="flex flex-col gap-gutter-xs">
+            <h2
+              data-design-text-token="title-lg"
+              className="font-title text-title-lg text-light-on-surface"
+            >
+              {t('settings.savedRatesTitle')}
+            </h2>
+            <p
+              data-design-text-token="body-md"
+              className="font-body text-body-md text-light-on-surface-variant"
+            >
+              {t('settings.savedRatesDescription')}
+            </p>
+          </div>
+
+          <div className="flex gap-gutter-sm">
+            <input
+              type="text"
+              inputMode="decimal"
+              value={rateDraft}
+              placeholder={t('settings.ratePlaceholder')}
+              aria-label={t('settings.savedRatesTitle')}
+              onChange={(e) => setRateDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAddRate();
+              }}
+              className="flex-1 min-w-0 min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface tabular-nums placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleAddRate}
+              className="min-h-[44px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-primary-container transition-colors shrink-0"
+            >
+              <Icon name="add" className="text-[18px]" />
+              <span>{t('settings.addRate')}</span>
+            </button>
+          </div>
+
+          {sortedRates.length === 0 ? (
+            <p className="font-body text-body-md text-light-outline">
+              {t('list.empty')}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-gutter-sm">
+              {sortedRates.map((price) => (
+                <span
+                  key={price}
+                  className="inline-flex items-center gap-gutter-xs pl-gutter-md pr-1.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-md text-light-on-surface tabular-nums"
+                >
+                  <span>₹{price}</span>
+                  <button
+                    type="button"
+                    aria-label={t('settings.removeRateAria', { value: price })}
+                    onClick={() => onDeleteRate(price)}
+                    className="inline-flex items-center justify-center w-6 h-6 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors"
+                  >
+                    <Icon name="close" className="text-[16px]" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </article>
+
+        <article className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
+          <div className="flex flex-col gap-gutter-xs">
+            <h2
+              data-design-text-token="title-lg"
+              className="font-title text-title-lg text-light-on-surface"
+            >
+              {t('settings.savedDriversTitle')}
+            </h2>
+            <p
+              data-design-text-token="body-md"
+              className="font-body text-body-md text-light-on-surface-variant"
+            >
+              {t('settings.savedDriversDescription')}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-gutter-sm">
+            <input
+              type="text"
+              value={driverNameDraft}
+              placeholder={t('settings.driverNamePlaceholder')}
+              aria-label={t('settings.driverNamePlaceholder')}
+              onChange={(e) => setDriverNameDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAddDriver();
+              }}
+              className="w-full min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+            />
+            <div className="flex gap-gutter-sm">
+              <input
+                type="text"
+                value={driverLicenseDraft}
+                placeholder={t('settings.driverLicensePlaceholder')}
+                aria-label={t('settings.driverLicensePlaceholder')}
+                onChange={(e) => setDriverLicenseDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddDriver();
+                }}
+                className="flex-1 min-w-0 min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAddDriver}
+                className="min-h-[44px] px-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-primary-container transition-colors shrink-0"
+              >
+                <Icon name="add" className="text-[18px]" />
+                <span>{t('settings.addDriver')}</span>
+              </button>
+            </div>
+          </div>
+
+          {savedDrivers.length === 0 ? (
+            <p className="font-body text-body-md text-light-outline">
+              {t('list.empty')}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-xs">
+              {savedDrivers.map((d) => (
+                <li
+                  key={d.name}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-label text-label-lg text-light-on-surface truncate">
+                      {d.name}
+                    </span>
+                    {d.license && (
+                      <span className="font-mono text-label-sm text-light-on-surface-variant truncate">
+                        {d.license}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={t('settings.removeDriverAria', { name: d.name })}
+                    onClick={() => onDeleteDriver(d.name)}
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-error hover:bg-light-error-container transition-colors shrink-0"
+                  >
+                    <Icon name="delete_outline" className="text-[18px]" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+
+        <article className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
+          <div className="flex flex-col gap-gutter-xs">
+            <h2
+              data-design-text-token="title-lg"
+              className="font-title text-title-lg text-light-on-surface"
+            >
+              {t('settings.savedConductorsTitle')}
+            </h2>
+            <p
+              data-design-text-token="body-md"
+              className="font-body text-body-md text-light-on-surface-variant"
+            >
+              {t('settings.savedConductorsDescription')}
+            </p>
+          </div>
+
+          <div className="flex gap-gutter-sm">
+            <input
+              type="text"
+              value={conductorDraft}
+              placeholder={t('settings.conductorPlaceholder')}
+              aria-label={t('settings.conductorPlaceholder')}
+              onChange={(e) => setConductorDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAddConductor();
+              }}
+              className="flex-1 min-w-0 min-h-[44px] px-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleAddConductor}
+              className="min-h-[44px] px-gutter-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-primary-container transition-colors shrink-0"
+            >
+              <Icon name="add" className="text-[18px]" />
+              <span>{t('settings.addConductor')}</span>
+            </button>
+          </div>
+
+          {savedConductors.length === 0 ? (
+            <p className="font-body text-body-md text-light-outline">
+              {t('list.empty')}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-xs">
+              {savedConductors.map((name) => (
+                <li
+                  key={name}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm"
+                >
+                  <span className="font-label text-label-lg text-light-on-surface truncate">
+                    {name}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={t('settings.removeConductorAria', { name })}
+                    onClick={() => onDeleteConductor(name)}
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-error hover:bg-light-error-container transition-colors shrink-0"
+                  >
+                    <Icon name="delete_outline" className="text-[18px]" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </article>
       </main>
     </>

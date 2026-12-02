@@ -341,6 +341,24 @@ export default function App() {
     setSavedRates((prev) => (prev.includes(price) ? prev : [price, ...prev]));
   };
 
+  const handleDeleteRate = (price: number) => {
+    setSavedRates((prev) => prev.filter((p) => p !== price));
+  };
+
+  const handleDeleteDriver = (name: string) => {
+    const key = name.toLocaleUpperCase();
+    setSavedDrivers((prev) =>
+      prev.filter((d) => d.name.toLocaleUpperCase() !== key),
+    );
+  };
+
+  const handleDeleteConductor = (name: string) => {
+    const key = name.toLocaleUpperCase();
+    setSavedConductors((prev) =>
+      prev.filter((n) => n.toLocaleUpperCase() !== key),
+    );
+  };
+
   const handleChangeTrip = (nextTrip: Trip) => {
     updateActiveWaybill((w) => ({
       ...w,
@@ -407,6 +425,15 @@ export default function App() {
           uiMode={uiMode}
           onChangeUiMode={setUiMode}
           onOpenMenu={() => setMenuOpen(true)}
+          savedRates={savedRates}
+          onSaveRate={handleSaveRate}
+          onDeleteRate={handleDeleteRate}
+          savedDrivers={savedDrivers}
+          onSaveDriver={handleSaveDriver}
+          onDeleteDriver={handleDeleteDriver}
+          savedConductors={savedConductors}
+          onSaveConductor={handleSaveConductor}
+          onDeleteConductor={handleDeleteConductor}
         />
       )}
 

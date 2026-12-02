@@ -75,6 +75,25 @@ export const en = {
       'Shows expandable rate cards for bundle-by-bundle ticket entry.',
     languageTitle: 'Language',
     languageDescription: 'Choose your preferred display language.',
+    savedRatesTitle: 'Saved Ticket Rates',
+    savedRatesDescription:
+      'Rates listed here prefill automatically when you create a new way bill.',
+    ratePlaceholder: 'e.g. 25',
+    addRate: 'Add',
+    removeRateAria: 'Delete ₹{{value}} rate',
+    savedDriversTitle: 'Saved Drivers & Licences',
+    savedDriversDescription:
+      'Quickly select drivers and their licence numbers in Trip Details.',
+    driverNamePlaceholder: 'Driver name',
+    driverLicensePlaceholder: 'Licence no. (optional)',
+    addDriver: 'Add Driver',
+    removeDriverAria: 'Delete driver {{name}}',
+    savedConductorsTitle: 'Saved Conductors',
+    savedConductorsDescription:
+      'Quickly select conductor names in Trip Details.',
+    conductorPlaceholder: 'Conductor name',
+    addConductor: 'Add',
+    removeConductorAria: 'Delete conductor {{name}}',
   },
   step: {
     progress: 'Step {{current}}/{{total}}',
