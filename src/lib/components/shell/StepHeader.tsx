@@ -29,7 +29,7 @@ export default function StepHeader({
   return (
     <header className="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-md">
       <div className="flex items-center justify-between gap-gutter-sm">
-        <div className="flex flex-col gap-gutter-xs">
+        <div className="flex flex-col gap-gutter-xs min-w-0">
           <span
             data-design-text-token="label-sm"
             className="font-label text-label-sm text-light-primary tracking-wider uppercase"
@@ -43,7 +43,7 @@ export default function StepHeader({
             {title}
           </h1>
         </div>
-        <div className="flex items-center gap-gutter-xs">
+        <div className="flex items-center gap-gutter-xs shrink-0">
           <div
             role="group"
             aria-label={t('language.label')}

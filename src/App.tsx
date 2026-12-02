@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { computeClosingSummary, hasMissingPrice } from './lib/calculations.ts';
+import {
+  computeClosingSummary,
+  hasDuplicatePrice,
+  hasExceededReturns,
+  hasMissingPrice,
+} from './lib/calculations.ts';
 import { formatWaybillDate } from './lib/format.ts';
 import { useLanguage } from './lib/i18n/useLanguage.ts';
 import { useUiMode } from './lib/uiMode.ts';
@@ -11,7 +16,12 @@ import FinalWaybillStep from './lib/components/steps/final/FinalWaybillStep.tsx'
 import OpeningStep from './lib/components/steps/opening/OpeningStep.tsx';
 import TripDetailsStep from './lib/components/steps/trip/TripDetailsStep.tsx';
 import ValidationModal from './lib/components/ui/ValidationModal.tsx';
-import { loadWaybill, persistWaybill } from './lib/storage.ts';
+import {
+  createEmptyWaybill,
+  createRatesFromSaved,
+  loadWaybill,
+  persistWaybill,
+} from './lib/storage.ts';
 import {
   STEP_KEYS,
   type ExpensesInput,
@@ -47,21 +57,33 @@ export default function App() {
     initial.savedConductors,
   );
   const [savedRates, setSavedRates] = useState<number[]>(initial.savedRates);
-  const [showValidation, setShowValidation] = useState(false);
+  const [validationIssue, setValidationIssue] = useState<
+    'missing' | 'duplicate' | 'exceeded' | null
+  >(null);
 
-  /** Every step after opening needs at least one rate with a real price. */
-  const needsPricedRate = useCallback(
-    (target: Step) =>
-      STEP_KEYS.indexOf(target) > STEP_KEYS.indexOf('opening') &&
-      hasMissingPrice(rates),
+  /** Block advancing past Opening with invalid rates, or past Closing with exceeded returns. */
+  const getRateIssue = useCallback(
+    (target: Step): 'missing' | 'duplicate' | 'exceeded' | null => {
+      const targetIdx = STEP_KEYS.indexOf(target);
+      if (targetIdx > STEP_KEYS.indexOf('opening')) {
+        if (hasMissingPrice(rates)) return 'missing';
+        if (hasDuplicatePrice(rates)) return 'duplicate';
+      }
+      if (targetIdx > STEP_KEYS.indexOf('closing')) {
+        if (hasExceededReturns(rates)) return 'exceeded';
+      }
+      return null;
+    },
     [rates],
   );
 
-  const blockAndWarn = () => {
-    setStep('opening');
-    setShowValidation(true);
-    if (window.location.hash !== '#/opening') {
-      window.location.hash = '#/opening';
+  const blockAndWarn = (issue: 'missing' | 'duplicate' | 'exceeded') => {
+    const fallbackStep: Step = issue === 'exceeded' ? 'closing' : 'opening';
+    const fallbackHash = `#/${fallbackStep}`;
+    setStep(fallbackStep);
+    setValidationIssue(issue);
+    if (window.location.hash !== fallbackHash) {
+      window.location.hash = fallbackHash;
     }
   };
 
@@ -80,19 +102,21 @@ export default function App() {
   useEffect(() => {
     const onHashChange = () => {
       const next = parseStepFromHash(window.location.hash);
-      if (needsPricedRate(next)) {
-        blockAndWarn();
+      const issue = getRateIssue(next);
+      if (issue) {
+        blockAndWarn(issue);
         return;
       }
       setStep(next);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [needsPricedRate]);
+  }, [getRateIssue]);
 
   useEffect(() => {
-    if (needsPricedRate(step)) blockAndWarn();
-  }, [needsPricedRate, step]);
+    const issue = getRateIssue(step);
+    if (issue) blockAndWarn(issue);
+  }, [getRateIssue, step]);
 
   useEffect(() => {
     persistWaybill({
@@ -119,8 +143,9 @@ export default function App() {
   ]);
 
   const navigate = (nextStep: Step) => {
-    if (needsPricedRate(nextStep)) {
-      setShowValidation(true);
+    const issue = getRateIssue(nextStep);
+    if (issue) {
+      setValidationIssue(issue);
       return;
     }
     setStep(nextStep);
@@ -141,10 +166,12 @@ export default function App() {
     const name = driver.name.trim();
     if (!name) return;
     const entry = { name, license: driver.license.trim() };
-    setSavedDrivers((prev) => [
-      entry,
-      ...prev.filter((d) => d.name.toLocaleUpperCase() !== name.toLocaleUpperCase()),
-    ]);
+    const key = name.toLocaleUpperCase();
+    setSavedDrivers((prev) =>
+      prev.some((d) => d.name.toLocaleUpperCase() === key)
+        ? prev.map((d) => (d.name.toLocaleUpperCase() === key ? entry : d))
+        : [entry, ...prev],
+    );
   };
 
   const handleSaveConductor = (name: string) => {
@@ -160,6 +187,19 @@ export default function App() {
   const handleSaveRate = (price: number) => {
     if (!Number.isFinite(price) || price <= 0) return;
     setSavedRates((prev) => (prev.includes(price) ? prev : [price, ...prev]));
+  };
+
+  /** Reset current waybill entries and calculations while keeping saved lists and shares. */
+  const handleResetWaybill = () => {
+    const empty = createEmptyWaybill();
+    setTrip(empty.trip);
+    setRates(createRatesFromSaved(savedRates));
+    setExpenses({
+      ...empty.expenses,
+      driverPct: expenses.driverPct,
+      conductorPct: expenses.conductorPct,
+    });
+    navigate('trip');
   };
 
   const totalSale = computeClosingSummary(rates).grandTotal;
@@ -207,6 +247,7 @@ export default function App() {
       {step === 'expenses' && (
         <ExpensesStep
           totalSale={totalSale}
+          rates={rates}
           expenses={expenses}
           onChangeExpenses={setExpenses}
           onNavigate={navigate}
@@ -219,15 +260,32 @@ export default function App() {
           rates={rates}
           expenses={expenses}
           onNavigate={navigate}
+          onResetWaybill={handleResetWaybill}
         />
       )}
 
       <ValidationModal
-        open={showValidation}
-        title={t('validation.title')}
-        body={t('validation.body')}
-        actionLabel={t('validation.action')}
-        onClose={() => setShowValidation(false)}
+        open={validationIssue !== null}
+        title={
+          validationIssue === 'duplicate'
+            ? t('validation.duplicateTitle')
+            : validationIssue === 'exceeded'
+              ? t('validation.exceededTitle')
+              : t('validation.title')
+        }
+        body={
+          validationIssue === 'duplicate'
+            ? t('validation.duplicateBody')
+            : validationIssue === 'exceeded'
+              ? t('validation.exceededBody')
+              : t('validation.body')
+        }
+        actionLabel={
+          validationIssue === 'exceeded'
+            ? t('validation.exceededAction')
+            : t('validation.action')
+        }
+        onClose={() => setValidationIssue(null)}
       />
     </AppShell>
   );

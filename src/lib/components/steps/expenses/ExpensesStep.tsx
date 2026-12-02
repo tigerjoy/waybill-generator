@@ -1,13 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { computeExpenses } from '../../../calculations.ts';
+import {
+  applyStaffPercent,
+  computeClosingSummary,
+  computeExpenses,
+  rateCalc,
+  sortRatesByPrice,
+} from '../../../calculations.ts';
 import { fmtINR, parseNum } from '../../../format.ts';
-import type { ExpenseRoadKey, ExpensesInput, Step } from '../../../types.ts';
+import type {
+  ExpenseRoadKey,
+  ExpensesInput,
+  Rate,
+  Step,
+} from '../../../types.ts';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
+import StatusPill from '../../ui/StatusPill.tsx';
 
 type ExpensesStepProps = {
   totalSale: number;
+  rates: Rate[];
   expenses: ExpensesInput;
   onChangeExpenses: (next: ExpensesInput) => void;
   onNavigate: (step: Step) => void;
@@ -22,7 +35,14 @@ const ROAD_FIELDS: readonly ExpenseRoadKey[] = [
   'lateFine',
   'tyreWork',
   'mobil',
+  'bata',
+  'others',
 ];
+
+/** Keep digits and the decimal point, and drop redundant leading zeros. */
+function normalizePercent(raw: string): string {
+  return raw.replace(/[^\d.]/g, '').replace(/^0+(?=\d)/, '');
+}
 
 type PercentInputProps = {
   value: number;
@@ -33,11 +53,18 @@ type PercentInputProps = {
 function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState(`${value}%`);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const displayed = focused ? draft : value === 0 ? '' : `${value}%`;
 
+  // Select after the draft (without the '%') has been rendered.
+  useEffect(() => {
+    if (focused) inputRef.current?.select();
+  }, [focused]);
+
   return (
     <input
+      ref={inputRef}
       type="text"
       inputMode="numeric"
       value={displayed}
@@ -49,10 +76,14 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
       }}
       onBlur={() => {
         setFocused(false);
+        const cleaned = normalizePercent(draft);
+        setDraft(cleaned);
+        onChange(parseNum(cleaned));
       }}
       onChange={(e) => {
-        setDraft(e.target.value);
-        onChange(parseNum(e.target.value));
+        const cleaned = normalizePercent(e.target.value);
+        setDraft(cleaned);
+        onChange(parseNum(cleaned));
       }}
       className="w-16 min-h-[44px] px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-center text-light-on-surface tabular-nums focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
     />
@@ -61,12 +92,15 @@ function PercentInput({ value, ariaLabel, onChange }: PercentInputProps) {
 
 export default function ExpensesStep({
   totalSale,
+  rates,
   expenses,
   onChangeExpenses,
   onNavigate,
 }: ExpensesStepProps) {
   const { t } = useTranslation();
   const computed = computeExpenses(totalSale, expenses);
+  const summary = computeClosingSummary(rates);
+  const visibleRates = sortRatesByPrice(rates);
 
   const stepTripBy = (delta: number) => {
     const val = parseFloat(expenses.tripNo) || 0;
@@ -172,6 +206,61 @@ export default function ExpensesStep({
         </article>
 
         <article
+          id="evening-summary-card"
+          data-component-id="card-elevated"
+          data-component-type="card"
+          data-component-variant="elevated"
+          className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm"
+        >
+          <header className="flex items-center justify-between gap-gutter-sm">
+            <h2
+              data-design-text-token="title-lg"
+              className="font-title text-title-lg text-light-on-surface"
+            >
+              {t('closing.summary')}
+            </h2>
+            <StatusPill variant="success">{t('closing.auto')}</StatusPill>
+          </header>
+
+          <div className="flex flex-col gap-gutter-sm">
+            {visibleRates.map((r) => {
+              const rc = rateCalc(r);
+              return (
+                <div key={r.id} className="flex items-center justify-between">
+                  <span
+                    data-design-text-token="body-md"
+                    className="font-body text-body-md text-light-on-surface-variant"
+                  >
+                    {t('closing.priceSold', { price: r.price, sold: rc.sold })}
+                  </span>
+                  <span
+                    data-design-text-token="mono-md"
+                    className="font-mono text-mono-md text-light-on-surface tabular-nums"
+                  >
+                    {fmtINR(rc.amount)}
+                  </span>
+                </div>
+              );
+            })}
+
+            <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+              <span
+                data-design-text-token="title-md"
+                className="font-title text-title-md text-light-on-surface"
+              >
+                {t('closing.grandTotal', { sold: summary.totalSold })}
+              </span>
+              <span
+                data-design-text-token="display-lg-mobile"
+                className="font-display text-display-lg-mobile text-success tabular-nums"
+              >
+                {fmtINR(totalSale)}
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <article
           data-component-id="card-action"
           data-component-type="card"
           data-component-variant="action"
@@ -215,7 +304,10 @@ export default function ExpensesStep({
                 value={expenses.driverPct}
                 ariaLabel={t('expenses.driverPayAria')}
                 onChange={(pct) =>
-                  onChangeExpenses({ ...expenses, driverPct: pct })
+                  onChangeExpenses({
+                    ...expenses,
+                    ...applyStaffPercent(expenses, 'driverPct', pct),
+                  })
                 }
               />
               <span
@@ -250,7 +342,10 @@ export default function ExpensesStep({
                 value={expenses.conductorPct}
                 ariaLabel={t('expenses.conductorPayAria')}
                 onChange={(pct) =>
-                  onChangeExpenses({ ...expenses, conductorPct: pct })
+                  onChangeExpenses({
+                    ...expenses,
+                    ...applyStaffPercent(expenses, 'conductorPct', pct),
+                  })
                 }
               />
               <span
@@ -300,6 +395,7 @@ export default function ExpensesStep({
                     inputMode="numeric"
                     value={val === 0 ? '' : String(val)}
                     placeholder="0"
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) =>
                       onChangeExpenses({
                         ...expenses,

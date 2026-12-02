@@ -58,13 +58,14 @@ export default function SavedValueCombobox({
   }, []);
 
   const query = filterText.trim().toLocaleUpperCase();
+  const typedQuery = value.trim().toLocaleUpperCase();
   const matches = options.filter(
     (option) => !query || option.value.toLocaleUpperCase().includes(query),
   );
   const hasExactMatch = options.some(
-    (option) => option.value.toLocaleUpperCase() === query,
+    (option) => option.value.toLocaleUpperCase() === typedQuery,
   );
-  const canSave = showSave && query.length > 0 && !hasExactMatch;
+  const canSave = showSave && typedQuery.length > 0 && !hasExactMatch;
 
   return (
     <div
@@ -139,8 +140,8 @@ export default function SavedValueCombobox({
               key={option.value}
               role="option"
               aria-selected={option.value === value}
-              onMouseDown={(e) => {
-                e.preventDefault();
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
                 onSelect(option);
                 setOpen(false);
               }}
@@ -164,8 +165,8 @@ export default function SavedValueCombobox({
             <li
               role="option"
               aria-selected={false}
-              onMouseDown={(e) => {
-                e.preventDefault();
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
                 onSave();
                 setOpen(false);
               }}

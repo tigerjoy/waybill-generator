@@ -35,12 +35,13 @@ export default function BusCombobox({
   }, []);
 
   const query = filterText.trim().toUpperCase();
+  const typedQuery = value.trim().toUpperCase();
   const matches = savedBuses.filter(
     (bus) => !query || bus.toUpperCase().includes(query),
   );
   const showSaveOption =
-    query.length > 0 &&
-    savedBuses.every((b) => b.toUpperCase() !== query);
+    typedQuery.length > 0 &&
+    savedBuses.every((b) => b.toUpperCase() !== typedQuery);
 
   return (
     <div
@@ -121,8 +122,8 @@ export default function BusCombobox({
                 key={bus}
                 role="option"
                 aria-selected={selected}
-                onMouseDown={(e) => {
-                  e.preventDefault();
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
                   onChange(bus);
                   setOpen(false);
                 }}
@@ -140,16 +141,16 @@ export default function BusCombobox({
             <li
               role="option"
               aria-selected={false}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onSaveBus(query);
-                onChange(query);
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onSaveBus(typedQuery);
+                onChange(typedQuery);
                 setOpen(false);
               }}
               className="px-gutter-md py-gutter-sm min-h-[44px] flex items-center gap-gutter-sm cursor-pointer hover:bg-light-surface-container-low text-light-primary font-label text-label-md border-t border-light-outline-variant"
             >
               <Icon name="add_circle_outline" className="text-[18px]" />
-              <span>{t('bus.save', { value: query })}</span>
+              <span>{t('bus.save', { value: typedQuery })}</span>
             </li>
           )}
         </ul>

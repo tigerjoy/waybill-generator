@@ -27,7 +27,7 @@ export default function StatusPill({
     <span
       id={id}
       data-design-text-token="label-sm"
-      className={`inline-flex items-center gap-gutter-xs font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full tabular-nums ${VARIANT_CLASSES[variant]} ${className}`.trim()}
+      className={`inline-flex items-center gap-gutter-xs whitespace-nowrap shrink-0 font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full tabular-nums ${VARIANT_CLASSES[variant]} ${className}`.trim()}
     >
       {icon}
       <span>{children}</span>

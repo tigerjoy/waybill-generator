@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  computeClosingSummary,
+  hasExceededReturns,
   isEmptyRate,
   rateCalc,
   sortRatesByPrice,
@@ -10,7 +10,9 @@ import { fmtINR } from '../../../format.ts';
 import type { Rate, Step } from '../../../types.ts';
 import type { UiMode } from '../../../uiMode.ts';
 import DateRow from '../../shell/DateRow.tsx';
-import StageTabs from '../../shell/StageTabs.tsx';
+import RateSummaryPills, {
+  useRateCardScroll,
+} from '../../shell/RateSummaryPills.tsx';
 import StepHeader from '../../shell/StepHeader.tsx';
 import Icon from '../../ui/Icon.tsx';
 import StatusPill from '../../ui/StatusPill.tsx';
@@ -38,8 +40,8 @@ export default function ClosingStep({
   const [activeId, setActiveId] = useState<string | null>(
     visibleRates[0]?.id ?? null,
   );
-
-  const summary = computeClosingSummary(visibleRates);
+  const anyExceeded = hasExceededReturns(visibleRates);
+  const { registerCard, requestScrollTo } = useRateCardScroll(activeId);
 
   const updateRate = (rateId: string, updater: (r: Rate) => Rate) => {
     onChangeRates(rates.map((r) => (r.id === rateId ? updater(r) : r)));
@@ -61,6 +63,7 @@ export default function ClosingStep({
         }
       >
         <DateRow
+          compact
           dateDisplay={dateDisplay}
           trailing={
             <StatusPill
@@ -71,18 +74,30 @@ export default function ClosingStep({
             </StatusPill>
           }
         />
-        <StageTabs
-          active="closing"
-          onSelect={(stage) => {
-            if (stage === 'opening') onNavigate('opening');
-          }}
-        />
+
+        {uiMode === 'present' && (
+          <RateSummaryPills
+            items={visibleRates.map((rate) => {
+              const rc = rateCalc(rate);
+              return {
+                id: rate.id,
+                price: rate.price,
+                count: rc.sold,
+                isError: rc.exceeded,
+              };
+            })}
+            activeId={activeId}
+            ariaLabel={t('closing.ticketSummary')}
+            onSelect={(id) => {
+              setActiveId(id);
+              requestScrollTo(id);
+            }}
+          />
+        )}
       </StepHeader>
 
       <main
         id="panel-evening"
-        role="tabpanel"
-        aria-labelledby="tab-evening"
         className="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-md pb-8"
       >
         <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex items-start gap-gutter-sm">
@@ -102,61 +117,6 @@ export default function ClosingStep({
           <ClosingTabularView rates={rates} onChangeRates={onChangeRates} />
         ) : (
           <>
-            <article
-              id="evening-summary-card"
-              data-component-id="card-elevated"
-              data-component-type="card"
-              data-component-variant="elevated"
-              className="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-sm"
-            >
-              <header className="flex items-center justify-between gap-gutter-sm">
-                <h2
-                  data-design-text-token="title-lg"
-                  className="font-title text-title-lg text-light-on-surface"
-                >
-                  {t('closing.summary')}
-                </h2>
-                <StatusPill variant="success">{t('closing.auto')}</StatusPill>
-              </header>
-
-              <div className="flex flex-col gap-gutter-sm">
-                {visibleRates.map((r) => {
-                  const rc = rateCalc(r);
-                  return (
-                    <div key={r.id} className="flex items-center justify-between">
-                      <span
-                        data-design-text-token="body-md"
-                        className="font-body text-body-md text-light-on-surface-variant"
-                      >
-                        {t('closing.priceSold', { price: r.price, sold: rc.sold })}
-                      </span>
-                      <span
-                        data-design-text-token="mono-md"
-                        className="font-mono text-mono-md text-light-on-surface tabular-nums"
-                      >
-                        {fmtINR(rc.amount)}
-                      </span>
-                    </div>
-                  );
-                })}
-
-                <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
-                  <span
-                    data-design-text-token="title-md"
-                    className="font-title text-title-md text-light-on-surface"
-                  >
-                    {t('closing.grandTotalCollection')}
-                  </span>
-                  <span
-                    data-design-text-token="display-lg-mobile"
-                    className="font-display text-display-lg-mobile text-success tabular-nums"
-                  >
-                    {fmtINR(summary.grandTotal)}
-                  </span>
-                </div>
-              </div>
-            </article>
-
             {visibleRates.map((rate) => {
               const rc = rateCalc(rate);
 
@@ -166,23 +126,38 @@ export default function ClosingStep({
                     key={rate.id}
                     type="button"
                     onClick={() => setActiveId(rate.id)}
-                    className="w-full text-left rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+                    className={`w-full text-left rounded-md bg-light-surface-container-lowest border px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change ${
+                      rc.exceeded
+                        ? 'border-light-error'
+                        : 'border-light-outline-variant'
+                    }`}
                   >
                     <div className="flex items-center gap-gutter-md">
                       <span
                         data-design-text-token="mono-md"
-                        className="font-mono text-mono-md text-light-primary tabular-nums font-bold"
+                        className={`font-mono text-mono-md tabular-nums font-bold ${
+                          rc.exceeded ? 'text-light-error' : 'text-light-primary'
+                        }`}
                       >
                         ₹{rate.price}
                       </span>
                       <span
                         data-design-text-token="body-md"
-                        className="font-body text-body-md text-light-on-surface-variant tabular-nums"
+                        className={`font-body text-body-md tabular-nums ${
+                          rc.exceeded
+                            ? 'text-light-error'
+                            : 'text-light-on-surface-variant'
+                        }`}
                       >
-                        {t('closing.sold', { value: rc.sold })}
+                        {rc.exceeded
+                          ? t('closing.exceeded', {
+                              raw: rc.rawReturned,
+                              issued: rc.issued,
+                            })
+                          : t('closing.sold', { value: rc.sold })}
                       </span>
                     </div>
-                    <div className="flex items-center gap-gutter-sm">
+                    <div className="flex items-center gap-gutter-sm shrink-0">
                       <span
                         data-design-text-token="label-md"
                         className="font-label text-label-md text-on-success-container tabular-nums"
@@ -201,10 +176,13 @@ export default function ClosingStep({
               return (
                 <article
                   key={rate.id}
+                  ref={registerCard(rate.id)}
                   data-component-id="card-action"
                   data-component-type="card"
                   data-component-variant="action"
-                  className="w-full rounded-md bg-light-surface-container-lowest border border-light-primary p-gutter-xl flex flex-col gap-gutter-lg shadow-sm"
+                  className={`w-full rounded-md bg-light-surface-container-lowest border p-gutter-xl flex flex-col gap-gutter-lg shadow-sm ${
+                    rc.exceeded ? 'border-light-error' : 'border-light-primary'
+                  }`}
                 >
                   <header className="flex items-center justify-between gap-gutter-sm">
                     <div className="flex items-center gap-gutter-sm min-w-0">
@@ -239,6 +217,19 @@ export default function ClosingStep({
                     rate={rate}
                     onChange={(updater) => updateRate(rate.id, updater)}
                   />
+
+                  <div className="pt-gutter-md border-t border-light-outline-variant">
+                    <button
+                      type="button"
+                      onClick={() => setActiveId(null)}
+                      className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg py-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+                    >
+                      <Icon name="check" className="text-[20px]" />
+                      <span data-design-text-token="label-lg">
+                        {t('common.save')}
+                      </span>
+                    </button>
+                  </div>
                 </article>
               );
             })}
@@ -247,22 +238,11 @@ export default function ClosingStep({
       </main>
 
       <footer className="sticky bottom-0 w-full z-30 bg-light-surface-container-lowest border-t border-light-outline-variant px-page-margin py-gutter-md shadow-lg flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-md">
-          <span
-            id="evening-footer-label"
-            data-design-text-token="label-md"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
-            {t('closing.grandTotal', { sold: summary.totalSold })}
-          </span>
-          <span
-            id="evening-footer-amount"
-            data-design-text-token="mono-lg"
-            className="font-mono text-mono-lg text-success tabular-nums"
-          >
-            {fmtINR(summary.grandTotal)}
-          </span>
-        </div>
+        {anyExceeded && (
+          <p role="alert" className="font-label text-label-sm text-light-error">
+            {t('validation.exceededBody')}
+          </p>
+        )}
         <div className="grid grid-cols-3 gap-gutter-sm">
           <button
             type="button"
@@ -277,11 +257,16 @@ export default function ClosingStep({
           <button
             id="btn-submit-closing"
             type="button"
+            disabled={anyExceeded}
             onClick={() => onNavigate('expenses')}
             data-component-id="button-primary"
             data-component-type="button"
             data-component-variant="primary"
-            className="col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container active:scale-[0.99] transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
+            className={`col-span-2 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 ${
+              anyExceeded
+                ? 'opacity-50 cursor-not-allowed'
+                : 'hover:bg-light-primary-container active:scale-[0.99]'
+            }`}
           >
             <Icon name="check_circle" className="text-[20px]" />
             <span data-design-text-token="label-lg">{t('closing.submit')}</span>

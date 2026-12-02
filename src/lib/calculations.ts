@@ -132,8 +132,31 @@ export function hasMissingPrice(rates: Rate[]): boolean {
   const nonEmpty = rates.filter((r) => !isEmptyRate(r));
   return (
     nonEmpty.length === 0 ||
-    nonEmpty.some((r) => r.price === '' || !Number.isFinite(r.price) || r.price <= 0)
+    nonEmpty.some(
+      (r) => r.price === '' || !Number.isFinite(r.price) || r.price <= 0,
+    )
   );
+}
+
+/** True when another rate in `rates` already uses `price`. */
+export function isDuplicateRatePrice(
+  rates: Rate[],
+  rateId: string,
+  price: number | '',
+): boolean {
+  if (price === '' || !Number.isFinite(price)) return false;
+  return rates.some((r) => r.id !== rateId && r.price === price);
+}
+
+/** True when any two rates in `rates` share the same numeric price. */
+export function hasDuplicatePrice(rates: Rate[]): boolean {
+  const seen = new Set<number>();
+  for (const r of rates) {
+    if (r.price === '' || !Number.isFinite(r.price)) continue;
+    if (seen.has(r.price)) return true;
+    seen.add(r.price);
+  }
+  return false;
 }
 
 /**
@@ -148,18 +171,19 @@ export function rateCalc(rate: Rate): RateCalcResult {
       : rate.perBundle || 100;
 
   const issued = rateIssued(rate);
+  const fullBundlesAllowed = issued >= 100 && fullIssuedCount > 0;
   const retFull =
-    rate.returnedInputMode === 'direct'
+    rate.returnedInputMode === 'direct' || !fullBundlesAllowed
       ? 0
       : Math.max(0, Math.min(fullIssuedCount, rate.returnedFullCount || 0));
+  const retChhit = (rate.returnedChhits || []).reduce(
+    (sum, c) => sum + chhitItemCount(c),
+    0,
+  );
   const rawReturned =
     rate.returnedInputMode === 'direct'
       ? Math.max(0, toInt(rate.directReturned))
-      : retFull * perBundle +
-        (rate.returnedChhits || []).reduce(
-          (sum, c) => sum + chhitItemCount(c),
-          0,
-        );
+      : retFull * perBundle + retChhit;
   const exceeded = rawReturned > issued;
   const returned = Math.min(issued, rawReturned);
   const sold = Math.max(0, issued - returned);
@@ -177,6 +201,11 @@ export function rateCalc(rate: Rate): RateCalcResult {
   };
 }
 
+/** True when any rate has more returned tickets than issued tickets. */
+export function hasExceededReturns(rates: Rate[]): boolean {
+  return rates.some((r) => rateCalc(r).exceeded);
+}
+
 /**
  * Compute closing totals across all rates.
  */
@@ -190,6 +219,36 @@ export function computeClosingSummary(rates: Rate[]): ClosingSummary {
     },
     { totalSold: 0, grandTotal: 0 },
   );
+}
+
+type StaffPercentKey = 'driverPct' | 'conductorPct';
+
+function clampPercent(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(100, Math.max(0, n));
+}
+
+/**
+ * Apply an edited staff percentage. If driver + conductor would exceed 100,
+ * reduce the other percentage by just enough to bring the sum back to 100.
+ */
+export function applyStaffPercent(
+  input: ExpensesInput,
+  changed: StaffPercentKey,
+  value: number,
+): Pick<ExpensesInput, StaffPercentKey> {
+  const edited = clampPercent(value);
+  const other: StaffPercentKey =
+    changed === 'driverPct' ? 'conductorPct' : 'driverPct';
+  const otherValue = clampPercent(input[other]);
+  const overflow = edited + otherValue - 100;
+  const adjustedOther =
+    overflow > 0 ? Math.max(0, otherValue - overflow) : otherValue;
+
+  if (changed === 'driverPct') {
+    return { driverPct: edited, conductorPct: adjustedOther };
+  }
+  return { driverPct: adjustedOther, conductorPct: edited };
 }
 
 /**
@@ -211,7 +270,9 @@ export function computeExpenses(
     input.toll +
     input.lateFine +
     input.tyreWork +
-    input.mobil;
+    input.mobil +
+    input.bata +
+    input.others;
   const cashInHand = totalSale - totalExpenses;
 
   return {
